@@ -17,8 +17,9 @@ import { formatPersonName } from "@/lib/names";
 import type { Provider } from "@/types/marketplace";
 
 const AVAILABILITY_LABEL: Record<Provider["availabilityType"], string> = {
-  "full-time": "Full time",
+  "full-time": "Full day",
   "part-time": "Part time",
+  hourly: "Hourly",
   "live-in": "Live-in",
   "one-time": "Flexible",
 };
@@ -88,8 +89,11 @@ export function ProviderCard({
   const skills = provider.skills.length > 0 ? provider.skills : cat ? [cat.name] : [];
 
   // Only facts the profile actually has are listed — nothing is padded with placeholders.
+  const availabilityValue = provider.workingHours
+    ? `${AVAILABILITY_LABEL[provider.availabilityType]} · ${provider.workingHours}`
+    : AVAILABILITY_LABEL[provider.availabilityType];
   const facts = [
-    { label: "Availability", value: AVAILABILITY_LABEL[provider.availabilityType] },
+    { label: "Availability", value: availabilityValue },
     provider.experienceYears > 0 ? { label: "Experience", value: `${provider.experienceYears} ${provider.experienceYears === 1 ? "yr" : "yrs"}` } : null,
     provider.age > 0 ? { label: "Age", value: String(provider.age) } : null,
     provider.education ? { label: "Education", value: provider.education } : null,

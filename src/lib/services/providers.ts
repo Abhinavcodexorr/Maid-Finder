@@ -9,6 +9,38 @@ const EXPERIENCE_RANGES: Record<NonNullable<ProviderFilters["experience"]>, [num
   "5+": [5, Infinity],
 };
 
+function parseHourRange(text?: string): [number, number] | null {
+  if (!text) return null;
+  const s = text.trim().toLowerCase();
+  if (!s) return null;
+  const rangeMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)/);
+  if (rangeMatch) {
+    const a = Number(rangeMatch[1]);
+    const b = Number(rangeMatch[2]);
+    return [Math.min(a, b), Math.max(a, b)];
+  }
+  const plusMatch = s.match(/(\d+(?:\.\d+)?)\s*\+/);
+  if (plusMatch) {
+    return [Number(plusMatch[1]), 24];
+  }
+  const singleMatch = s.match(/\d+(?:\.\d+)?/);
+  if (singleMatch) {
+    const v = Number(singleMatch[0]);
+    return [v, v];
+  }
+  if (s.includes("full")) return [8, 12];
+  if (s.includes("part")) return [2, 4];
+  if (s.includes("live")) return [12, 24];
+  return null;
+}
+
+function defaultRangeForAvailability(availability: Provider["availabilityType"]): [number, number] | null {
+  if (availability === "part-time" || availability === "hourly") return [2, 4];
+  if (availability === "full-time") return [8, 10];
+  if (availability === "live-in") return [12, 24];
+  return null;
+}
+
 /**
  * Masks price/phone unless the viewer has an active plan. In this
  * frontend-only build the check happens here (not just CSS) so the exact
@@ -96,8 +128,24 @@ function matchesFilters(p: Provider, filters: ProviderFilters): boolean {
     if (p.experienceYears < min || p.experienceYears > max) return false;
   }
 
-  // 5. Availability type
-  if (filters.availabilityType && p.availabilityType !== filters.availabilityType) return false;
+  // 5. Availability / Schedule type
+  if (filters.availabilityType) {
+    const isHourlyMatch = filters.availabilityType === "hourly" && p.priceUnit === "per hour";
+    if (p.availabilityType !== filters.availabilityType && !isHourlyMatch) return false;
+  }
+
+  // 5b. Daily working hours filter (e.g. "1-2", "2-4", "4-6", "8+", or custom like "3")
+  if (filters.workingHours && filters.workingHours.trim()) {
+    const query = filters.workingHours.trim().toLowerCase();
+    const targetRange = parseHourRange(query);
+    const providerRange = parseHourRange(p.workingHours) ?? defaultRangeForAvailability(p.availabilityType);
+    if (targetRange && providerRange) {
+      const overlaps = providerRange[0] <= targetRange[1] && providerRange[1] >= targetRange[0];
+      if (!overlaps) return false;
+    } else if (!(p.workingHours ?? "").toLowerCase().includes(query)) {
+      return false;
+    }
+  }
 
   if (filters.stay && !(p.stay ?? []).includes(filters.stay)) return false;
 

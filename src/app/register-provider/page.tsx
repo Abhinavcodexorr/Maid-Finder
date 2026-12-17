@@ -284,6 +284,8 @@ export default function RegisterProviderPage() {
   const [servicesStatus, setServicesStatus] = useState<"loading" | "ready" | "error">("loading");
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [categoryError, setCategoryError] = useState("");
+  const [workSchedule, setWorkSchedule] = useState("");
+  const [workingHours, setWorkingHours] = useState("");
   const [states, setStates] = useState<string[]>([]);
   const [cities, setCities] = useState<string[]>([]);
   const [citiesLoading, setCitiesLoading] = useState(false);
@@ -423,6 +425,8 @@ export default function RegisterProviderPage() {
       if (savedFirst) setValue("firstName", savedFirst);
       if (savedLast) setValue("lastName", savedLast);
       if (provider.categoryIds?.length) setCategoryIds(provider.categoryIds);
+      if (provider.duration) setWorkSchedule(provider.duration === "Full-time" ? "Full-day" : provider.duration);
+      if (provider.workingHours) setWorkingHours(provider.workingHours);
       if (provider.state) setValue("state", provider.state);
       if (provider.city) setValue("city", provider.city);
       if (provider.area) setValue("area", provider.area);
@@ -480,6 +484,8 @@ export default function RegisterProviderPage() {
         firstName: values.firstName,
         lastName: values.lastName,
         categoryIds,
+        ...(workSchedule && { duration: workSchedule }),
+        ...(workingHours.trim() && { workingHours: workingHours.trim() }),
         state: values.state,
         ...(country === "AE" && { emirate: values.state }),
         city: values.city,
@@ -732,6 +738,54 @@ export default function RegisterProviderPage() {
                         <button type="button" onClick={() => loadServices(country)} className="font-semibold underline">Try again</button>
                       </p>
                     )}
+                  </div>
+                  <div>
+                    <p className="mb-1.5 block text-sm font-semibold">Work schedule &amp; hours</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {["Part-time", "Hourly", "Full-day", "Flexible"].map((sched) => {
+                        const on = workSchedule === sched;
+                        return (
+                          <button
+                            key={sched}
+                            type="button"
+                            onClick={() => setWorkSchedule(on ? "" : sched)}
+                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                              on
+                                ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary-dark)]"
+                                : "border-[var(--line)] bg-white text-[var(--ink-secondary)] hover:border-[var(--muted)]"
+                            }`}
+                          >
+                            {sched}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {["1-2 hours", "2-4 hours", "4-6 hours", "8-10 hours"].map((preset) => {
+                        const on = workingHours.toLowerCase() === preset.toLowerCase();
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setWorkingHours(on ? "" : preset)}
+                            className={`rounded-full px-2.5 py-1 text-xs font-medium transition-all ${
+                              on
+                                ? "bg-[var(--primary)] text-white"
+                                : "border border-[var(--line)] bg-white text-[var(--ink-secondary)]"
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <input
+                      type="text"
+                      className="field mt-2 text-sm"
+                      placeholder="Hours per day (e.g. 2-4 hours, 3 hrs morning)"
+                      value={workingHours}
+                      onChange={(e) => setWorkingHours(e.target.value)}
+                    />
                   </div>
                   <div>
                     <label className="mb-1.5 block text-sm font-semibold" htmlFor="country">Country <span style={{ color: "var(--error)" }}>*</span></label>

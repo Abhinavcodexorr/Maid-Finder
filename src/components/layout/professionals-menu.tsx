@@ -19,8 +19,9 @@ const MENU_PROFESSIONALS = 3;
 const MENU_SPECIALISTS = 8;
 
 const SCHEDULE_NOTE = {
-  "full-time": "Full-day work",
-  "part-time": "A few hours a day",
+  "full-time": "Full-day work (8–10 hrs)",
+  "part-time": "A few hours daily (2–4 hrs)",
+  hourly: "Hourly slots billed per hour",
   "one-time": "Hours that suit you",
 } as const;
 
@@ -55,8 +56,9 @@ export function ProfessionalsMenu({ active }: { active: boolean }) {
 
   const specialists = services.slice(0, MENU_SPECIALISTS);
   const schedules = [
-    { id: "full-time", label: "Full-time", note: SCHEDULE_NOTE["full-time"] },
-    { id: "part-time", label: "Part-time", note: SCHEDULE_NOTE["part-time"] },
+    { id: "part-time", label: "Part-time (2–4h)", note: SCHEDULE_NOTE["part-time"] },
+    { id: "hourly", label: "Hourly", note: SCHEDULE_NOTE["hourly"] },
+    { id: "full-time", label: "Full-day", note: SCHEDULE_NOTE["full-time"] },
     { id: "one-time", label: "Flexible", note: SCHEDULE_NOTE["one-time"] },
   ];
 

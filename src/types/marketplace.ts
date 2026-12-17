@@ -5,7 +5,7 @@ import type { CountryCode } from "@/lib/countries";
 // two can coexist while pages are migrated screen by screen.
 
 export type Gender = "male" | "female";
-export type AvailabilityType = "full-time" | "part-time" | "live-in" | "one-time";
+export type AvailabilityType = "full-time" | "part-time" | "hourly" | "live-in" | "one-time";
 export type StayOption = "live-in" | "live-out";
 export type PriceUnit = "per month" | "per visit" | "per hour";
 
@@ -40,6 +40,9 @@ export interface Provider {
   /** Set by the "near me" ranking: straight-line km from the visitor's chosen location. */
   distanceKm?: number;
   availabilityType: AvailabilityType;
+  /** Exact daily hours or shift filled by provider/admin (e.g. "2-4 hours"). */
+  workingHours?: string;
+  hourlyRate?: number;
   /** Whether they work at the employer's home, come in daily, or both. Empty when not set. */
   stay?: StayOption[];
   price: number;
@@ -72,6 +75,8 @@ export interface ProviderFilters {
   area?: string;
   experience?: "0-1" | "1-3" | "3-5" | "5+";
   availabilityType?: AvailabilityType;
+  /** Hour bucket or custom hours string (e.g. "1-2", "2-4", "4-6", "8+", "3 hours"). */
+  workingHours?: string;
   stay?: StayOption;
   gender?: Gender;
   minAge?: number;

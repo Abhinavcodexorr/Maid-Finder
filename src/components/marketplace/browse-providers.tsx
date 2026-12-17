@@ -30,10 +30,18 @@ const EXPERIENCE_OPTIONS: { id: NonNullable<ProviderFilters["experience"]>; labe
 ];
 
 const AVAILABILITY_OPTIONS: { id: AvailabilityType; label: string }[] = [
-  { id: "full-time", label: "Full-time (8-10h)" },
-  { id: "part-time", label: "Part-time (2-4h)" },
-  { id: "live-in", label: "Live-in (24h)" },
-  { id: "one-time", label: "One-time" },
+  { id: "part-time", label: "Part-time (2–4 hrs)" },
+  { id: "hourly", label: "Hourly (Per hour)" },
+  { id: "full-time", label: "Full-day (8–10 hrs)" },
+  { id: "live-in", label: "Live-in (24 hrs)" },
+  { id: "one-time", label: "Flexible" },
+];
+
+const HOURS_PRESETS: { value: string; label: string }[] = [
+  { value: "1-2", label: "1–2 hrs" },
+  { value: "2-4", label: "2–4 hrs" },
+  { value: "4-6", label: "4–6 hrs" },
+  { value: "8+", label: "Full day (8+ hrs)" },
 ];
 
 const SORT_OPTIONS: { id: NonNullable<ProviderFilters["sort"]>; label: string }[] = [
@@ -111,6 +119,11 @@ export function BrowseProviders({
   const area = searchParams.get("area") ?? "";
   const experience = (searchParams.get("experience") as ProviderFilters["experience"]) ?? undefined;
   const availabilityType = (searchParams.get("availability") as AvailabilityType) ?? undefined;
+  const workingHours = searchParams.get("hours") ?? "";
+  const [hoursInput, setHoursInput] = useState(workingHours);
+  useEffect(() => {
+    setHoursInput(workingHours);
+  }, [workingHours]);
   const gender = (searchParams.get("gender") as Gender) ?? undefined;
   const selectedLanguages = csv(searchParams.get("languages"));
   const selectedSkills = csv(searchParams.get("skills"));
@@ -132,6 +145,7 @@ export function BrowseProviders({
         area: area || undefined,
         experience,
         availabilityType,
+        workingHours: workingHours || undefined,
         gender,
         languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
         skills: selectedSkills.length > 0 ? selectedSkills : undefined,
@@ -140,7 +154,7 @@ export function BrowseProviders({
         page,
         pageSize: 9,
       }),
-    [nearbyProviders, q, categoryIds, area, experience, availabilityType, gender, selectedLanguages, selectedSkills, verifiedOnly, sort, page]
+    [nearbyProviders, q, categoryIds, area, experience, availabilityType, workingHours, gender, selectedLanguages, selectedSkills, verifiedOnly, sort, page]
   );
 
   const updateParams = (patch: Record<string, string | null>) => {
@@ -165,6 +179,7 @@ export function BrowseProviders({
     (area ? 1 : 0) +
     (experience ? 1 : 0) +
     (availabilityType ? 1 : 0) +
+    (workingHours ? 1 : 0) +
     (gender ? 1 : 0) +
     selectedLanguages.length +
     selectedSkills.length +
@@ -185,7 +200,8 @@ export function BrowseProviders({
   }
   if (area) chips.push({ label: area, onClear: () => updateParams({ area: null }) });
   if (experience) chips.push({ label: `${experience} yrs exp`, onClear: () => updateParams({ experience: null }) });
-  if (availabilityType) chips.push({ label: availabilityType, onClear: () => updateParams({ availability: null }) });
+  if (availabilityType) chips.push({ label: AVAILABILITY_OPTIONS.find((o) => o.id === availabilityType)?.label ?? availabilityType, onClear: () => updateParams({ availability: null }) });
+  if (workingHours) chips.push({ label: `${workingHours} hrs`, onClear: () => updateParams({ hours: null }) });
   if (gender) chips.push({ label: gender, onClear: () => updateParams({ gender: null }) });
   if (verifiedOnly) chips.push({ label: "Verified Only", onClear: () => updateParams({ verified: null }) });
   selectedSkills.forEach((sk) => {
@@ -280,6 +296,55 @@ export function BrowseProviders({
             </option>
           ))}
         </select>
+
+        <p className="mb-2 mt-4 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Hours per day</p>
+        <div className="flex flex-wrap gap-1.5">
+          {HOURS_PRESETS.map((preset) => {
+            const active = workingHours === preset.value;
+            return (
+              <button
+                key={preset.value}
+                type="button"
+                onClick={() => updateParams({ hours: active ? null : preset.value })}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
+                  active
+                    ? "bg-[var(--primary)] text-white shadow-sm"
+                    : "border border-[var(--line)] bg-white text-[var(--ink-secondary)] hover:border-[var(--muted)]"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+        <form
+          className="mt-2 flex items-center gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            updateParams({ hours: hoursInput.trim() || null });
+          }}
+        >
+          <input
+            type="text"
+            placeholder="Custom e.g. 2-4 hrs"
+            value={hoursInput}
+            onChange={(e) => setHoursInput(e.target.value)}
+            className="field !py-1.5 text-xs flex-1"
+          />
+          {hoursInput.trim() !== workingHours ? (
+            <button type="submit" className="btn btn-primary !px-3 !py-1.5 text-xs">
+              Apply
+            </button>
+          ) : workingHours ? (
+            <button
+              type="button"
+              onClick={() => updateParams({ hours: null })}
+              className="btn btn-outline !px-2.5 !py-1.5 text-xs"
+            >
+              Clear
+            </button>
+          ) : null}
+        </form>
       </div>
 
       <div>

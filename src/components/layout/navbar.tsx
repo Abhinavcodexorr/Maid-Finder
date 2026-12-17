@@ -24,6 +24,7 @@ const NAV_LINKS = [
 const AUTH_NAV_LINKS = [
   { label: "Services", href: "/services" },
   { label: "Find Professionals", href: "/providers" },
+  { label: "Membership", href: "/membership" },
   { label: "Saved", href: "/dashboard/saved" },
   { label: "Resources", href: "/blog" },
   { label: "Contact", href: "/contact" },
@@ -98,7 +99,7 @@ export function Navbar() {
               if (item.href === "/providers") return <ProfessionalsMenu key={item.href} active={active} />;
               if (item.label === "Resources") {
                 // Pages that already have their own nav item (How It Works, Membership, Contact) must not also light up Resources.
-                const ownNavPaths = NAV_LINKS.filter((l) => l.label !== "Resources").map((l) => l.href);
+                const ownNavPaths = navLinks.filter((l) => l.label !== "Resources").map((l) => l.href);
                 const resourceActive = [...RESOURCE_GUIDES, ...RESOURCE_LEARN_MORE].some((r) => {
                   const path = r.href.split("#")[0];
                   return !ownNavPaths.includes(path) && (pathname === path || pathname.startsWith(path + "/"));

@@ -9,8 +9,9 @@ import { formatDistance } from "@/lib/geo";
 import type { Provider } from "@/types/marketplace";
 
 const AVAILABILITY_LABEL: Record<Provider["availabilityType"], string> = {
-  "full-time": "Full time",
+  "full-time": "Full day",
   "part-time": "Part time",
+  hourly: "Hourly",
   "live-in": "Live-in",
   "one-time": "One-time",
 };
@@ -20,7 +21,10 @@ export function ProfileCard({ provider, serviceName }: { provider: Provider; ser
   const { isSubscribed } = useAuth();
   const color = colorForCategory(provider.categoryId);
   const fullName = `${provider.firstName} ${provider.lastName ? `${provider.lastName[0]}.` : ""}`.trim();
-  const summary = [AVAILABILITY_LABEL[provider.availabilityType], provider.experienceYears ? `${provider.experienceYears} yrs` : "New"].join(" · ");
+  const availText = provider.workingHours
+    ? `${AVAILABILITY_LABEL[provider.availabilityType]} (${provider.workingHours})`
+    : AVAILABILITY_LABEL[provider.availabilityType];
+  const summary = [availText, provider.experienceYears ? `${provider.experienceYears} yrs` : "New"].join(" · ");
 
   return (
     <Link

@@ -20,6 +20,9 @@ export interface ProviderApplicationProvider {
   firstName?: string;
   lastName?: string;
   categoryIds?: string[];
+  duration?: string;
+  workingHours?: string;
+  hourlyRate?: number;
   area?: string;
   city?: string;
   state?: string;
@@ -169,6 +172,9 @@ export interface CompleteProfileInput {
   longitude?: number;
   /** Service keys from the catalog. */
   categoryIds?: string[];
+  duration?: string;
+  workingHours?: string;
+  hourlyRate?: number;
   aadhaarFront?: File;
   aadhaarBack?: File;
   panCard?: File;
@@ -203,8 +209,14 @@ export async function completeProviderProfile(input: CompleteProfileInput): Prom
     ...(input.idDocuments?.length && { idProofs: input.idDocuments.map((d) => ({ idType: d.idType })) }),
     ...(input.latitude !== undefined && input.longitude !== undefined && { latitude: input.latitude, longitude: input.longitude }),
   };
+  const workPreferences = {
+    ...(input.categoryIds?.length ? { categoryIds: input.categoryIds } : {}),
+    ...(input.duration !== undefined ? { duration: input.duration } : {}),
+    ...(input.workingHours !== undefined ? { workingHours: input.workingHours } : {}),
+    ...(input.hourlyRate !== undefined ? { hourlyRate: input.hourlyRate } : {}),
+  };
   if (Object.keys(generalInfo).length) formData.append("generalInfo", JSON.stringify(generalInfo));
-  if (input.categoryIds?.length) formData.append("workPreferences", JSON.stringify({ categoryIds: input.categoryIds }));
+  if (Object.keys(workPreferences).length) formData.append("workPreferences", JSON.stringify(workPreferences));
 
   const documents = {
     aadhaarFront: input.aadhaarFront,

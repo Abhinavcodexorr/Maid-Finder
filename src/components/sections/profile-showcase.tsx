@@ -14,8 +14,9 @@ import type { Provider } from "@/types/marketplace";
 const AUTOPLAY_MS = 3800;
 
 const AVAILABILITY_LABEL: Record<string, string> = {
-  "full-time": "Full time",
+  "full-time": "Full day",
   "part-time": "Part time",
+  hourly: "Hourly",
   "live-in": "Live in",
   "one-time": "One time",
 };

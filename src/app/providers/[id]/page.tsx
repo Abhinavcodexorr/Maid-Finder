@@ -119,7 +119,11 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
   const phoneIntl = masked.phone ? intlPhone(masked.phone, activeCountry) : "";
   const whatsappHref = phoneIntl ? `https://wa.me/${phoneIntl}` : undefined;
   const fullName = formatPersonName(`${provider.firstName} ${provider.lastName}`);
-  const availability = provider.availabilityType.replace("-", " ");
+  const availability =
+    provider.availabilityType === "full-time" ? "Full day" : provider.availabilityType.replace("-", " ");
+  const availabilityDisplay = provider.workingHours
+    ? `${titleCase(availability)} · ${provider.workingHours}`
+    : titleCase(availability);
   const location = [provider.area, provider.city].filter((v, i, arr) => v && arr.indexOf(v) === i).join(", ");
   const services = provider.skills.length > 0 ? provider.skills : category ? [category.name] : [];
 
@@ -142,7 +146,7 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
   const facts: Array<{ label: string; value: string }> = [
     provider.experienceYears > 0 ? { label: "Experience", value: `${provider.experienceYears} ${provider.experienceYears === 1 ? "year" : "years"}` } : null,
     location ? { label: "Location", value: location } : null,
-    { label: "Availability", value: titleCase(availability) },
+    { label: "Availability", value: availabilityDisplay },
     stayLabel ? { label: "Stay", value: stayLabel } : null,
     provider.age > 0 ? { label: "Age", value: `${provider.age} years` } : null,
     provider.education ? { label: "Education", value: provider.education } : null,
@@ -152,7 +156,7 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
     provider.age > 0 ? { label: "Age", value: `${provider.age} years old` } : null,
     provider.education ? { label: "Education", value: provider.education } : null,
     location ? { label: "Based in", value: location } : null,
-    { label: "Availability", value: titleCase(availability) },
+    { label: "Availability", value: availabilityDisplay },
     stayLabel ? { label: "Stay", value: stayLabel } : null,
   ].filter((f): f is NonNullable<typeof f> => f !== null);
 
@@ -240,7 +244,7 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
                 <div className="mt-5 rounded-2xl px-4 py-3.5" style={{ background: "var(--primary-soft)" }}>
                   <p className="font-display text-2xl font-extrabold" style={{ color: "var(--primary-dark)" }}>
                     {formatMoney(provider.price, activeCountry)}
-                    <span className="ml-1.5 text-sm font-medium" style={{ color: "var(--muted)" }}>/ month</span>
+                    <span className="ml-1.5 text-sm font-medium" style={{ color: "var(--muted)" }}>/ {provider.priceUnit.replace("per ", "")}</span>
                   </p>
                 </div>
               )}

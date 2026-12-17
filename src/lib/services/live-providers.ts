@@ -42,6 +42,7 @@ export interface ApiProvider {
   whatsappNumber?: string;
   experienceYears?: number;
   monthlySalary?: number;
+  hourlyRate?: number;
   skills?: string[];
   imageUrl?: string;
   phone?: string;
@@ -50,6 +51,7 @@ export interface ApiProvider {
   age?: number;
   languages?: string[];
   duration?: string;
+  workingHours?: string;
   stayPreference?: string[];
   education?: string;
   introVideoUrl?: string;
@@ -100,11 +102,15 @@ function mapStay(values?: string[]): StayOption[] {
   return out;
 }
 
-function mapAvailabilityType(duration?: string): AvailabilityType {
+function mapAvailabilityType(duration?: string, workingHours?: string): AvailabilityType {
   const d = (duration || "").toLowerCase();
+  if (d.includes("hour")) return "hourly";
   if (d.includes("part")) return "part-time";
   if (d.includes("live")) return "live-in";
-  if (d.includes("full")) return "full-time";
+  if (d.includes("full") || d.includes("day")) return "full-time";
+  const h = (workingHours || "").toLowerCase();
+  if (h.includes("hour") || /\b[1-5]\s*(-|to)?\s*[2-6]\b/.test(h)) return "part-time";
+  if (h.includes("full") || /\b(8|9|10|11|12)\b/.test(h)) return "full-time";
   return "one-time";
 }
 
@@ -159,10 +165,18 @@ export function mapApiProviderToProvider(raw: ApiProvider): Provider {
     countryCode: raw.countryCode,
     longitude: raw.location?.coordinates?.[0],
     latitude: raw.location?.coordinates?.[1],
-    availabilityType: mapAvailabilityType(raw.duration),
+    availabilityType: mapAvailabilityType(raw.duration, raw.workingHours),
+    workingHours: raw.workingHours?.trim() || undefined,
+    hourlyRate: raw.hourlyRate ?? undefined,
     stay: mapStay(raw.stayPreference),
-    price: raw.monthlySalary ?? 0,
-    priceUnit: "per month",
+    price:
+      (mapAvailabilityType(raw.duration, raw.workingHours) === "hourly" || !raw.monthlySalary) && raw.hourlyRate
+        ? raw.hourlyRate
+        : raw.monthlySalary ?? 0,
+    priceUnit:
+      (mapAvailabilityType(raw.duration, raw.workingHours) === "hourly" || !raw.monthlySalary) && raw.hourlyRate
+        ? "per hour"
+        : "per month",
     phone: fullPhone,
     about: raw.bio || raw.jobDescription || "",
     verified: raw.applicationStatus === "approved",

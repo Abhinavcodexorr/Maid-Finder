@@ -40,10 +40,11 @@ const SERVICE_EMOJIS: Record<string, string> = {
 };
 
 const REQ_TYPES: { id: AvailabilityType; label: string }[] = [
-  { id: "full-time", label: "Full-time" },
-  { id: "part-time", label: "Part-time" },
-  { id: "one-time", label: "One-time" },
+  { id: "part-time", label: "Part-time (2–4 hrs)" },
+  { id: "hourly", label: "Hourly" },
+  { id: "full-time", label: "Full-day" },
   { id: "live-in", label: "Live-in" },
+  { id: "one-time", label: "Flexible" },
 ];
 
 /* ================================================================

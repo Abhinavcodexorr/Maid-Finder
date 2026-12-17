@@ -15,8 +15,9 @@ import type { CatalogService } from "@/lib/services";
 import type { AvailabilityType, Provider } from "@/types/marketplace";
 
 const SCHEDULES: Array<{ id: AvailabilityType | "any"; label: string; note: string }> = [
-  { id: "full-time", label: "Full-time", note: "Full-day work" },
-  { id: "part-time", label: "Part-time", note: "A few hours a day" },
+  { id: "part-time", label: "Part-time", note: "2–4 hours daily" },
+  { id: "hourly", label: "Hourly", note: "Flexible hourly slots" },
+  { id: "full-time", label: "Full-day", note: "Full-day work (8–10 hrs)" },
   { id: "one-time", label: "Flexible", note: "Hours that suit you" },
   { id: "any", label: "No preference", note: "Show me everything" },
 ];
