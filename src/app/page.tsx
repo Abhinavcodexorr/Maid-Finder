@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES } from "@/lib/countries";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Icon } from "@/components/ui/icon";
@@ -71,7 +72,8 @@ const heroAnim = (delay = 0) => ({
    ================================================================ */
 export default function HomePage() {
   const router = useRouter();
-  const { setFromQuery } = useLocation();
+  const { country, setFromQuery } = useLocation();
+  const countryCfg = COUNTRIES[country];
   const { user, isSubscribed } = useAuth();
 
   const [serviceKey, setServiceKey] = useState("");
@@ -83,17 +85,17 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchCatalogServices()
+    fetchCatalogServices(country)
       .then((list) => { if (!cancelled) setCatalog(list); })
       .catch(() => { if (!cancelled) setCatalog([]); });
-    fetchLiveProviders()
+    fetchLiveProviders(country)
       .then((list) => { if (!cancelled) setLiveProviders(list); })
-      .catch(() => {});
-    fetchLivePlans()
+      .catch(() => { if (!cancelled) setLiveProviders([]); });
+    fetchLivePlans(country)
       .then((list) => { if (!cancelled) setPlans(list); })
       .catch(() => { if (!cancelled) setPlans([]); });
     return () => { cancelled = true; };
-  }, []);
+  }, [country]);
 
   const marqueeWords = (catalog ?? []).map((svc) => svc.name);
 
@@ -123,13 +125,13 @@ export default function HomePage() {
               <span className="flex h-5 w-5 items-center justify-center rounded-full text-white" style={{ background: "var(--primary)" }}>
                 <Icon name="check" className="h-3 w-3" />
               </span>
-              India&apos;s trusted home-help platform
+              {countryCfg.flag} {countryCfg.name}&apos;s trusted home-help platform
             </motion.p>
             <motion.h1 {...heroAnim(0.08)} className="font-display text-display mt-5">
               Hire verified <span style={{ color: "var(--primary)" }}>professionals</span> for every job
             </motion.h1>
             <motion.p {...heroAnim(0.16)} className="mt-5 max-w-xl text-lg leading-relaxed" style={{ color: "var(--muted)" }}>
-              Browse verified maids, cooks, nannies, drivers and more across India. No agency fees — contact professionals directly and hire today.
+              Browse verified maids, cooks, nannies, drivers and more across {countryCfg.name}. No agency fees — contact professionals directly and hire today.
             </motion.p>
 
             {/* Search bar */}
@@ -160,7 +162,7 @@ export default function HomePage() {
                     id="heroLocation"
                     className="w-full bg-transparent text-sm font-semibold outline-none placeholder:font-medium"
                     style={{ color: "var(--ink)" }}
-                    placeholder="Anywhere in India"
+                    placeholder={`Anywhere in ${countryCfg.name} (${countryCfg.examplePlace})`}
                     value={locationQuery}
                     onChange={(e) => setLocationQuery(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && onSearch()}
@@ -308,7 +310,7 @@ export default function HomePage() {
           <div className="mt-10 grid grid-cols-2 gap-y-10 md:grid-cols-4 md:divide-x md:divide-white/15">
             {[
               { value: "Free", label: "To browse every profile" },
-              { value: "Pan-India", label: "Cities and areas covered" },
+              { value: countryCfg.name, label: "Cities and areas covered" },
               { value: "100%", label: "Profiles ID-verified" },
               { value: "0%", label: "Commission, always" },
             ].map((stat) => (
@@ -397,7 +399,7 @@ export default function HomePage() {
             <div className="absolute inset-x-5 bottom-5 text-white">
               <p className="font-display text-2xl font-extrabold leading-snug">Every professional is checked before going live.</p>
               <ul className="mt-4 flex flex-wrap gap-2">
-                {["Aadhaar", "PAN", "Intro video"].map((chip) => (
+                {[...countryCfg.ids.slice(0, 2).map((d) => d.label), "Intro video"].map((chip) => (
                   <li key={chip} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold backdrop-blur">
                     <Icon name="check" className="h-3 w-3 text-emerald-300" /> {chip}
                   </li>

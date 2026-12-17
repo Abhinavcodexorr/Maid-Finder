@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { HoverMenu, MenuHeading } from "@/components/layout/hover-menu";
+import { useLocation } from "@/context/LocationContext";
 import { fetchCatalogServices } from "@/lib/services";
 import type { CatalogService } from "@/lib/services";
 import { ServiceGlyph, serviceImage } from "@/components/ui/service-glyph";
@@ -11,15 +12,16 @@ import { Shimmer } from "@/components/ui/shimmer";
 
 /** "Services" nav item: opens a list of every service, each linking to that service's professionals. */
 export function ServicesMenu({ active }: { active: boolean }) {
+  const { country } = useLocation();
   const [services, setServices] = useState<CatalogService[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetchCatalogServices()
+    fetchCatalogServices(country)
       .then((list) => { if (!cancelled) setServices(list); })
       .catch(() => { if (!cancelled) setServices([]); });
     return () => { cancelled = true; };
-  }, []);
+  }, [country]);
 
   return (
     <HoverMenu label="Services" href="/services" active={active}>

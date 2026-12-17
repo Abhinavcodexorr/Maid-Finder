@@ -14,6 +14,7 @@ import {
   getProvidersSnapshot,
 } from "@/lib/services";
 import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES } from "@/lib/countries";
 import { ProviderCard } from "@/components/marketplace/provider-card";
 import { applyLocation } from "@/lib/geo";
 import { fetchCatalogServices } from "@/lib/services/provider-applications";
@@ -54,6 +55,7 @@ function csv(p: string | null): string[] {
    ================================================================ */
 function FilterPanel({
   categories,
+  countryName,
   areas,
   cities,
   languages,
@@ -73,6 +75,7 @@ function FilterPanel({
   activeCount,
 }: {
   categories: ReturnType<typeof getCategories>;
+  countryName: string;
   areas: string[];
   cities: string[];
   languages: string[];
@@ -171,7 +174,7 @@ function FilterPanel({
           value={area}
           onChange={(e) => updateParams({ area: e.target.value || null })}
         >
-          <option value="">All Locations Across India</option>
+          <option value="">All Locations Across {countryName}</option>
           <optgroup label="Major Cities">
             {cities.map((c) => (
               <option key={c} value={c}>
@@ -330,12 +333,14 @@ function ProvidersContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { country, location, radiusKm } = useLocation();
+  const countryCfg = COUNTRIES[country];
   // The admin-managed catalog is the source of truth for service names/keys
 // (what providers register under); the bundled list is only the fallback.
 const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([]);
   useEffect(() => {
     let cancelled = false;
-    fetchCatalogServices()
+    fetchCatalogServices(country)
       .then((services) => {
         if (cancelled) return;
         if (services.length === 0) {
@@ -359,13 +364,12 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [country]);
 
   const [loading, setLoading] = useState(true);
   const [mobileFilters, setMobileFilters] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const { location, radiusKm } = useLocation();
   const [liveProviders, setLiveProviders] = useState<Provider[] | null>(null);
   // Distances (and the radius cut-off) are worked out once here, so filters, sorting and paging all see them.
   const nearbyProviders = useMemo(() => applyLocation(liveProviders ?? [], location, radiusKm), [liveProviders, location, radiusKm]);
@@ -375,18 +379,19 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
   const languages = useMemo(() => getDistinctLanguagesFrom(liveProviders ?? []), [liveProviders]);
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
     // Show the last list straight away, then swap in the fresh one when it arrives.
-    const snapshot = getProvidersSnapshot();
+    const snapshot = getProvidersSnapshot(country);
     if (snapshot) {
       setLiveProviders(snapshot);
       setLoading(false);
     }
-    fetchLiveProviders()
+    fetchLiveProviders(country)
       .then((list) => { if (!cancelled) setLiveProviders(list); })
       .catch(() => { if (!cancelled) setLiveProviders([]); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [country]);
 
   // Search parameters
   const categoryIds = csv(searchParams.get("category"));
@@ -496,6 +501,7 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
 
   const filterProps = {
     categories,
+    countryName: countryCfg.name,
     areas,
     cities,
     languages,
@@ -530,7 +536,7 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
                 100% pre-screened talent
               </span>
               <h1 className="font-display text-display mt-4 !text-4xl sm:!text-5xl">
-                Find trusted <span style={{ color: "var(--primary)" }}>professionals</span> across India
+                Find trusted <span style={{ color: "var(--primary)" }}>professionals</span> across {countryCfg.name}
               </h1>
               <p className="mt-3 max-w-xl text-base leading-relaxed" style={{ color: "var(--muted)" }}>
                 Connect directly with verified maids, cooks, nannies, drivers and skilled professionals in your city — 0% commission.
@@ -738,7 +744,7 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
                 {suggested.length > 0 && (
                   <div>
                     <h4 className="font-display text-base font-bold mb-4" style={{ color: "var(--ink)" }}>
-                      Top-Rated Candidates Available Across India
+                      Top-Rated Candidates Available Across {countryCfg.name}
                     </h4>
                     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                       {suggested.map((p) => (

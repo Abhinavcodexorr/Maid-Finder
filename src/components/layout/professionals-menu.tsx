@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { HoverMenu, MenuHeading, MenuItem } from "@/components/layout/hover-menu";
+import { useLocation } from "@/context/LocationContext";
 import type { CatalogService } from "@/lib/services";
 import { fetchCatalogServices, fetchLiveProviders, getCategoryById } from "@/lib/services";
 import { getFeaturedProvidersFrom } from "@/lib/services/providers";
@@ -25,24 +26,29 @@ const SCHEDULE_NOTE = {
 
 /** "Find Professionals" nav item: opens a short list of professionals, each linking to their profile. */
 export function ProfessionalsMenu({ active }: { active: boolean }) {
+  const { country } = useLocation();
   const [all, setAll] = useState<Provider[] | null>(null);
   const [services, setServices] = useState<CatalogService[]>([]);
-  const requested = useRef(false);
+  const loadedCountryRef = useRef<string | null>(null);
 
-  // Loaded the first time the menu opens, so pages that never use it don't pay for the request.
-  const load = () => {
-    if (requested.current) return;
-    requested.current = true;
-    fetchCatalogServices()
+  const loadFor = (targetCountry = country) => {
+    if (loadedCountryRef.current === targetCountry) return;
+    loadedCountryRef.current = targetCountry;
+    fetchCatalogServices(targetCountry)
       .then(setServices)
       .catch(() => {});
-    fetchLiveProviders()
+    fetchLiveProviders(targetCountry)
       .then(setAll)
       .catch(() => setAll([]));
   };
 
-  // Start loading as soon as the header mounts so the menu is already filled the first time it opens.
-  useEffect(load, []);
+  // Reload when the visitor switches country so the menu reflects the active country.
+  useEffect(() => {
+    loadFor(country);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [country]);
+
+  const load = () => loadFor(country);
 
   const serviceNames = Object.fromEntries(services.map((svc) => [svc.key, svc.name]));
   const providers = all === null ? null : getFeaturedProvidersFrom(all, MENU_PROFESSIONALS);

@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES, formatMoney } from "@/lib/countries";
 import { fetchLivePlanById, processPayment, recordLiveSubscription } from "@/lib/services";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
@@ -16,17 +18,19 @@ function CheckoutContent() {
   const planId = searchParams.get("plan") || "";
   const redirect = searchParams.get("redirect") || "/providers";
   const { user, loading, refresh } = useAuth();
+  const { country } = useLocation();
+  const countryCfg = COUNTRIES[country];
 
   const [plan, setPlan] = useState<Plan | null | undefined>(undefined);
   const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    fetchLivePlanById(planId)
+    fetchLivePlanById(planId, country)
       .then((p) => { if (!cancelled) setPlan(p); })
       .catch(() => { if (!cancelled) setPlan(null); });
     return () => { cancelled = true; };
-  }, [planId]);
+  }, [planId, country]);
 
   // Wait for the stored session to load before deciding the visitor is signed out,
   // otherwise a signed-in user is bounced to login on a refresh.
@@ -58,8 +62,8 @@ function CheckoutContent() {
     );
   }
 
-  const gst = Math.round(plan.price * 0.18);
-  const total = plan.price + gst;
+  const tax = Math.round(plan.price * countryCfg.taxRate);
+  const total = plan.price + tax;
 
   const onPay = async () => {
     // Demo checkout, but still refuse an empty or malformed card so it behaves like a real form.
@@ -150,7 +154,7 @@ function CheckoutContent() {
                 Processing...
               </>
             ) : (
-              <>Pay ₹{total.toLocaleString("en-IN")}</>
+              <>Pay {formatMoney(total, country)}</>
             )}
           </button>
 
@@ -172,22 +176,22 @@ function CheckoutContent() {
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between">
               <span style={{ color: "var(--muted)" }}>Plan price</span>
-              <span className="font-medium">₹{plan.price.toLocaleString("en-IN")}</span>
+              <span className="font-medium">{formatMoney(plan.price, country)}</span>
             </div>
             <div className="flex justify-between">
-              <span style={{ color: "var(--muted)" }}>GST (18%)</span>
-              <span className="font-medium">₹{gst.toLocaleString("en-IN")}</span>
+              <span style={{ color: "var(--muted)" }}>{countryCfg.taxLabel}</span>
+              <span className="font-medium">{formatMoney(tax, country)}</span>
             </div>
             {plan.originalPrice && (
               <div className="flex justify-between" style={{ color: "var(--success)" }}>
                 <span>Savings</span>
-                <span className="font-semibold">-₹{(plan.originalPrice - plan.price).toLocaleString("en-IN")}</span>
+                <span className="font-semibold">-{formatMoney(plan.originalPrice - plan.price, country)}</span>
               </div>
             )}
             <hr className="divider" />
             <div className="flex justify-between text-base font-bold">
               <span>Total</span>
-              <span>₹{total.toLocaleString("en-IN")}</span>
+              <span>{formatMoney(total, country)}</span>
             </div>
           </div>
 

@@ -13,6 +13,9 @@ import {
   getProvidersFrom,
   fetchLiveProviders,
 } from "@/lib/services";
+import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES } from "@/lib/countries";
+import { applyLocation } from "@/lib/geo";
 import { Icon } from "@/components/ui/icon";
 import { ProviderCard, ProviderCardSkeleton } from "@/components/marketplace/provider-card";
 import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "@/components/ui/scroll-reveal";
@@ -56,24 +59,29 @@ export function BrowseProviders({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { country, location, radiusKm } = useLocation();
+  const countryCfg = COUNTRIES[country];
   const categories = useMemo(() => getCategories(), []);
 
-  const [loading, setLoading] = useState(true);
+  const [filterPending, setFilterPending] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   const [liveProviders, setLiveProviders] = useState<Provider[] | null>(null);
+  const [loadedCountry, setLoadedCountry] = useState<string | null>(null);
+  const loading = loadedCountry !== country || filterPending;
+  const nearbyProviders = useMemo(() => applyLocation(liveProviders ?? [], location, radiusKm), [liveProviders, location, radiusKm]);
   const areas = useMemo(() => getDistinctAreasFrom(liveProviders ?? []), [liveProviders]);
   const cities = useMemo(() => getDistinctCitiesFrom(liveProviders ?? []), [liveProviders]);
   const languages = useMemo(() => getDistinctLanguagesFrom(liveProviders ?? []), [liveProviders]);
   useEffect(() => {
     let cancelled = false;
-    fetchLiveProviders()
+    fetchLiveProviders(country)
       .then((list) => { if (!cancelled) setLiveProviders(list); })
       .catch(() => { if (!cancelled) setLiveProviders([]); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+      .finally(() => { if (!cancelled) setLoadedCountry(country); });
     return () => { cancelled = true; };
-  }, []);
+  }, [country]);
 
   const categoryIds = lockedCategoryId ? [lockedCategoryId] : csv(searchParams.get("category"));
   const area = searchParams.get("area") ?? "";
@@ -94,7 +102,7 @@ export function BrowseProviders({
 
   const result = useMemo(
     () =>
-      getProvidersFrom(liveProviders ?? [], {
+      getProvidersFrom(nearbyProviders, {
         q,
         categoryIds: categoryIds.length > 0 ? categoryIds : undefined,
         area: area || undefined,
@@ -108,7 +116,7 @@ export function BrowseProviders({
         page,
         pageSize: 9,
       }),
-    [liveProviders, q, categoryIds, area, experience, availabilityType, gender, selectedLanguages, selectedSkills, verifiedOnly, sort, page]
+    [nearbyProviders, q, categoryIds, area, experience, availabilityType, gender, selectedLanguages, selectedSkills, verifiedOnly, sort, page]
   );
 
   const updateParams = (patch: Record<string, string | null>) => {
@@ -118,9 +126,9 @@ export function BrowseProviders({
       else params.set(key, value);
     });
     if (!("page" in patch)) params.delete("page");
-    setLoading(true);
+    setFilterPending(true);
     router.push(`${pathname}?${params.toString()}`);
-    setTimeout(() => setLoading(false), 200);
+    setTimeout(() => setFilterPending(false), 200);
   };
 
   const toggleCsvParam = (key: string, value: string, current: string[]) => {
@@ -216,7 +224,7 @@ export function BrowseProviders({
           value={area}
           onChange={(e) => updateParams({ area: e.target.value || null })}
         >
-          <option value="">All Locations Across India</option>
+          <option value="">All Locations Across {countryCfg.name}</option>
           <optgroup label="Major Cities">
             {cities.map((c) => (
               <option key={c} value={c}>

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter, notFound } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
+import { formatMoney } from "@/lib/countries";
 import { getProviderById, getCategoryById, getSimilarProviders, getSimilarProvidersFrom, getCachedFavouriteIds, toggleFavouriteCached, recordContactView, fetchLiveProviderById, fetchLiveProviders } from "@/lib/services";
 import { maskProvider } from "@/lib/services/providers";
 import { Icon } from "@/components/ui/icon";
@@ -31,6 +33,7 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
   const { id } = use(params);
   const router = useRouter();
   const { user, isSubscribed } = useAuth();
+  const { country } = useLocation();
   const [provider, setProvider] = useState<Provider | null | undefined>(undefined);
   const [similar, setSimilar] = useState<Provider[]>([]);
   const [saved, setSaved] = useState(false);
@@ -45,7 +48,7 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
       if (cancelled) return;
       if (live) {
         setProvider(live);
-        fetchLiveProviders().then((list) => {
+        fetchLiveProviders(live.country ?? country).then((list) => {
           if (!cancelled) setSimilar(getSimilarProvidersFrom(list, live, 3));
         });
         return;
@@ -55,7 +58,7 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
       if (mock) setSimilar(getSimilarProviders(mock, 3));
     })();
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, country]);
 
   useEffect(() => {
     if (!user || !provider) return;
@@ -85,9 +88,10 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
   }
   if (!provider) notFound();
 
+  const activeCountry = provider.country ?? country;
   const category = getCategoryById(provider.categoryId);
   const catColor = colorForCategory(provider.categoryId);
-  const masked = maskProvider(provider, isSubscribed);
+  const masked = maskProvider(provider, isSubscribed, activeCountry);
   const redirectTo = `/providers/${provider.id}`;
 
   const onUnlock = () => {
@@ -112,7 +116,8 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
     }
   };
 
-  const whatsappHref = masked.phone ? `https://wa.me/${intlPhone(masked.phone)}` : undefined;
+  const phoneIntl = masked.phone ? intlPhone(masked.phone, activeCountry) : "";
+  const whatsappHref = phoneIntl ? `https://wa.me/${phoneIntl}` : undefined;
   const fullName = formatPersonName(`${provider.firstName} ${provider.lastName}`);
   const availability = provider.availabilityType.replace("-", " ");
   const location = [provider.area, provider.city].filter((v, i, arr) => v && arr.indexOf(v) === i).join(", ");
@@ -234,18 +239,18 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
               {provider.price > 0 && (
                 <div className="mt-5 rounded-2xl px-4 py-3.5" style={{ background: "var(--primary-soft)" }}>
                   <p className="font-display text-2xl font-extrabold" style={{ color: "var(--primary-dark)" }}>
-                    ₹{provider.price.toLocaleString("en-IN")}
+                    {formatMoney(provider.price, activeCountry)}
                     <span className="ml-1.5 text-sm font-medium" style={{ color: "var(--muted)" }}>/ month</span>
                   </p>
                 </div>
               )}
 
-              {isSubscribed && masked.phone ? (
+              {isSubscribed && phoneIntl ? (
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <a href={whatsappHref} target="_blank" rel="noreferrer" className="btn btn-primary !rounded-full">
                     <Icon name="chat" className="h-4 w-4" /> WhatsApp
                   </a>
-                  <a href={`tel:+${intlPhone(masked.phone)}`} className="btn btn-outline !rounded-full">
+                  <a href={`tel:+${phoneIntl}`} className="btn btn-outline !rounded-full">
                     <Icon name="phone" className="h-4 w-4" /> Call
                   </a>
                 </div>

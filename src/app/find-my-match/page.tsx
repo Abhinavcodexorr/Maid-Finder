@@ -8,6 +8,8 @@ import { ProviderCard } from "@/components/marketplace/provider-card";
 import { Icon } from "@/components/ui/icon";
 import { ServiceGlyph, serviceImage } from "@/components/ui/service-glyph";
 import { Shimmer } from "@/components/ui/shimmer";
+import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES } from "@/lib/countries";
 import { fetchCatalogServices, fetchLiveProviders } from "@/lib/services";
 import type { CatalogService } from "@/lib/services";
 import type { AvailabilityType, Provider } from "@/types/marketplace";
@@ -22,6 +24,8 @@ const SCHEDULES: Array<{ id: AvailabilityType | "any"; label: string; note: stri
 const MAX_RESULTS = 6;
 
 export default function FindMyMatchPage() {
+  const { country } = useLocation();
+  const countryCfg = COUNTRIES[country];
   const [services, setServices] = useState<CatalogService[] | null>(null);
   const [providers, setProviders] = useState<Provider[] | null>(null);
   const [step, setStep] = useState(1);
@@ -30,9 +34,9 @@ export default function FindMyMatchPage() {
   const [city, setCity] = useState<string>("");
 
   useEffect(() => {
-    fetchCatalogServices().then(setServices).catch(() => setServices([]));
-    fetchLiveProviders().then(setProviders).catch(() => setProviders([]));
-  }, []);
+    fetchCatalogServices(country).then(setServices).catch(() => setServices([]));
+    fetchLiveProviders(country).then(setProviders).catch(() => setProviders([]));
+  }, [country]);
 
   const cities = useMemo(
     () => Array.from(new Set((providers ?? []).map((p) => p.city).filter(Boolean))).sort(),
@@ -138,7 +142,7 @@ export default function FindMyMatchPage() {
                       </button>
                     ))}
                     <button type="button" onClick={() => { setCity(""); setStep(4); }} className="btn btn-primary !rounded-full">
-                      Anywhere in India
+                      Anywhere in {countryCfg.name}
                     </button>
                   </div>
                 </>

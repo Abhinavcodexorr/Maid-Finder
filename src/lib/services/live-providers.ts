@@ -12,6 +12,7 @@
 import { getCategoryById } from "./categories";
 import { getCustomerToken } from "./live-customer-auth";
 import { formatPersonName } from "@/lib/names";
+import { DEFAULT_COUNTRY, isCountryCode, type CountryCode } from "@/lib/countries";
 import type { AvailabilityType, Gender, Provider, StayOption } from "@/types/marketplace";
 
 /** The customer's token, so the server can tell a member (who may see contact numbers) from a visitor. */
@@ -35,6 +36,8 @@ export interface ApiProvider {
   city?: string;
   state?: string;
   emirate?: string;
+  country?: string;
+  countryCode?: string;
   mobileNumber?: string;
   whatsappNumber?: string;
   experienceYears?: number;
@@ -130,6 +133,14 @@ export function mapApiProviderToProvider(raw: ApiProvider): Provider {
     ? rawSkills
     : categoryIds.map((c) => categoryName(c)).filter((n): n is string => Boolean(n));
 
+  const rawCountry = raw.country?.toUpperCase();
+  const providerCountry = isCountryCode(rawCountry) ? rawCountry : undefined;
+  const rawPhone = raw.phone || raw.mobileNumber || "";
+  const fullPhone =
+    rawPhone && raw.countryCode && !rawPhone.startsWith("+")
+      ? `${raw.countryCode}${rawPhone.replace(/^0+/, "")}`
+      : rawPhone;
+
   return {
     id,
     firstName: firstName || "Provider",
@@ -144,13 +155,15 @@ export function mapApiProviderToProvider(raw: ApiProvider): Provider {
     area: raw.area || raw.emirate || raw.city || "",
     city: raw.city || raw.emirate || "",
     state: raw.state,
+    country: providerCountry,
+    countryCode: raw.countryCode,
     longitude: raw.location?.coordinates?.[0],
     latitude: raw.location?.coordinates?.[1],
     availabilityType: mapAvailabilityType(raw.duration),
     stay: mapStay(raw.stayPreference),
     price: raw.monthlySalary ?? 0,
     priceUnit: "per month",
-    phone: raw.phone || raw.mobileNumber || "",
+    phone: fullPhone,
     about: raw.bio || raw.jobDescription || "",
     verified: raw.applicationStatus === "approved",
     // No rating field on the real API — left undefined rather than faked.
@@ -177,49 +190,53 @@ export function mapApiProviderToProvider(raw: ApiProvider): Provider {
  * for a catalog this size).
  */
 // Every page and menu asks for the full list; share one request between them for a short while.
-// Keyed by the customer token so a member never sees a visitor's copy (or the other way round).
+// Keyed by the customer token and country so a member never sees a visitor's copy or another country's list.
 const LIST_TTL_MS = 30_000;
-let listCache: { key: string; at: number; promise: Promise<Provider[]> } | null = null;
+const listCache = new Map<string, { at: number; promise: Promise<Provider[]> }>();
 
-// The last public list is kept for the browser session so a page can paint at once and refresh quietly behind it.
+// The last public list is kept per country for the browser session so a page can paint at once and refresh quietly behind it.
 // Only visitors' (no token) lists are stored — a member's list may carry phone numbers and must not be kept.
-const SNAPSHOT_KEY = "helpzone_providers_snapshot";
+const snapshotKey = (country: CountryCode) => `helpzone_providers_snapshot_${country}`;
 
-export function getProvidersSnapshot(): Provider[] | null {
+export function getProvidersSnapshot(country: CountryCode = DEFAULT_COUNTRY): Provider[] | null {
   if (typeof window === "undefined" || getCustomerToken()) return null;
   try {
-    const raw = window.sessionStorage.getItem(SNAPSHOT_KEY);
+    const raw = window.sessionStorage.getItem(snapshotKey(country));
     return raw ? (JSON.parse(raw) as Provider[]) : null;
   } catch {
     return null;
   }
 }
 
-function saveProvidersSnapshot(list: Provider[]) {
+function saveProvidersSnapshot(country: CountryCode, list: Provider[]) {
   if (typeof window === "undefined" || getCustomerToken()) return;
   try {
-    window.sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(list));
+    window.sessionStorage.setItem(snapshotKey(country), JSON.stringify(list));
   } catch { /* storage full or blocked — just skip the snapshot */ }
 }
 
-export function fetchLiveProviders(): Promise<Provider[]> {
-  const key = typeof window === "undefined" ? "" : getCustomerToken() ?? "";
-  if (listCache && listCache.key === key && Date.now() - listCache.at < LIST_TTL_MS) return listCache.promise;
+export function fetchLiveProviders(country: CountryCode = DEFAULT_COUNTRY): Promise<Provider[]> {
+  const tokenKey = typeof window === "undefined" ? "" : getCustomerToken() ?? "";
+  const cacheKey = `${country}:${tokenKey}`;
+  const cached = listCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < LIST_TTL_MS) return cached.promise;
 
   // Goes through our own /api/providers/list route (src/app/api/providers/list/route.ts),
   // not the external API directly — same-origin, so no CORS dependency on the
   // backend's allowlist.
   const promise = (async () => {
-    const response = await fetch("/api/providers/list?limit=500", { cache: "no-store", headers: memberHeaders() });
+    const response = await fetch(`/api/providers/list?limit=500&country=${country}`, { cache: "no-store", headers: memberHeaders() });
     const res: ListResponse = await response.json();
     if (!res.success) throw new Error("Could not load providers.");
     const list = (res.data || []).filter(isPubliclyVisible).map(mapApiProviderToProvider);
-    saveProvidersSnapshot(list);
+    saveProvidersSnapshot(country, list);
     return list;
   })();
-  listCache = { key, at: Date.now(), promise };
+  listCache.set(cacheKey, { at: Date.now(), promise });
   // A failed request must not be served from the cache next time.
-  promise.catch(() => { if (listCache?.promise === promise) listCache = null; });
+  promise.catch(() => {
+    if (listCache.get(cacheKey)?.promise === promise) listCache.delete(cacheKey);
+  });
   return promise;
 }
 

@@ -7,6 +7,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES, COUNTRY_LIST, normalizeMobile, type CountryCode } from "@/lib/countries";
 import { getCategories, saveLiveCustomerProfile, updateLookingFor } from "@/lib/services";
 import { Icon } from "@/components/ui/icon";
 import { AuthShell } from "@/components/layout/auth-shell";
@@ -16,12 +18,12 @@ import type { AvailabilityType } from "@/types/marketplace";
 /* ================================================================
    SCHEMAS
    ================================================================ */
-const accountSchema = z
+const baseAccountSchema = z
   .object({
     firstName: z.string().min(2, "Enter your first name"),
     lastName: z.string().min(1, "Enter your last name"),
     email: z.string().email("Please enter a valid email address"),
-    phone: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
+    phone: z.string().min(6, "Enter a valid mobile number"),
     password: z.string().min(8, "At least 8 characters").regex(/[A-Za-z]/, "Must include a letter").regex(/\d/, "Must include a number"),
     confirmPassword: z.string(),
     agree: z.literal(true, { error: "You must agree to the Terms & Privacy Policy" }),
@@ -30,7 +32,7 @@ const accountSchema = z
   // Duplicate email/phone checks now happen server-side against the real
   // database (see the catch block in onStep1) instead of a local mock list.
 
-type AccountValues = z.infer<typeof accountSchema>;
+type AccountValues = z.infer<typeof baseAccountSchema>;
 
 const SERVICE_EMOJIS: Record<string, string> = {
   "cat-cook": "🍳", "cat-maid": "🧹", "cat-plumber": "🔧", "cat-electrician": "⚡",
@@ -52,7 +54,14 @@ function SignupContent() {
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect") || "/";
   const { signup } = useAuth();
+  const { country: activeCountry, setCountry: setActiveCountry } = useLocation();
+  const [country, setCountry] = useState<CountryCode>(activeCountry);
+  const countryCfg = COUNTRIES[country];
   const categories = getCategories();
+
+  useEffect(() => {
+    setCountry(activeCountry);
+  }, [activeCountry]);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [showPassword, setShowPassword] = useState(false);
@@ -70,14 +79,18 @@ function SignupContent() {
   const [preferredCity, setPreferredCity] = useState("");
 
   useEffect(() => {
+    if (countryCfg.states) {
+      setStates(countryCfg.states);
+      return;
+    }
     fetch("/api/geo/states")
       .then((res) => res.json())
       .then((data) => { if (data?.success) setStates(data.data); })
       .catch(() => {});
-  }, []);
+  }, [country, countryCfg.states]);
 
   useEffect(() => {
-    if (!preferredState) return;
+    if (!preferredState || countryCfg.states) return;
     // Marks the fetch as in-flight — not state derivable from render, so
     // this is an intentional effect sync (see the dashboard/saved page for
     // the same pattern).
@@ -88,7 +101,7 @@ function SignupContent() {
       .then((data) => setCities(data?.success ? data.data : []))
       .catch(() => setCities([]))
       .finally(() => setCitiesLoading(false));
-  }, [preferredState]);
+  }, [preferredState, countryCfg.states]);
 
   // Clearing and re-fetching happen together here, on the actual user
   // action that invalidates the old city list — not derived reactively
@@ -104,18 +117,27 @@ function SignupContent() {
   const {
     register,
     handleSubmit,
+    setValue,
+    setError,
     formState: { errors, isSubmitting },
-  } = useForm<AccountValues>({ resolver: zodResolver(accountSchema) });
+  } = useForm<AccountValues>({ resolver: zodResolver(baseAccountSchema) });
 
   const onStep1 = async (values: AccountValues) => {
+    const cleanedPhone = normalizeMobile(country, values.phone);
+    if (!countryCfg.mobilePattern.test(cleanedPhone)) {
+      setError("phone", { message: `Enter a valid ${countryCfg.mobileLength}-digit ${countryCfg.name} mobile number` });
+      return;
+    }
     try {
       const user = await signup({
         firstName: values.firstName,
         lastName: values.lastName,
         email: values.email,
-        phone: values.phone,
+        phone: cleanedPhone,
         password: values.password,
+        country,
       });
+      setActiveCountry(country);
       setNewUserId(user.id);
       setStep(2);
     } catch (err) {
@@ -210,8 +232,35 @@ function SignupContent() {
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-sm font-semibold" htmlFor="phone">Mobile number</label>
                 <div className="flex overflow-hidden rounded-full border" style={{ borderColor: errors.phone ? "var(--error)" : "var(--line)" }}>
-                  <span className="flex items-center border-r px-3.5 text-sm font-semibold" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>+91</span>
-                  <input id="phone" className="w-full bg-transparent px-3.5 py-3 text-sm outline-none" inputMode="numeric" {...register("phone")} />
+                  <select
+                    aria-label="Country"
+                    value={country}
+                    onChange={(e) => {
+                      const next = e.target.value as CountryCode;
+                      setCountry(next);
+                      setPreferredState("");
+                      setPreferredCity("");
+                      setCities([]);
+                      setValue("phone", "");
+                    }}
+                    className="cursor-pointer border-r bg-transparent px-3 py-3 text-sm font-semibold outline-none"
+                    style={{ borderColor: "var(--line)", color: "var(--ink)" }}
+                  >
+                    {COUNTRY_LIST.map((c) => (
+                      <option key={c.code} value={c.code}>{c.flag} {c.dialCode}</option>
+                    ))}
+                  </select>
+                  <input
+                    id="phone"
+                    className="w-full bg-transparent px-3.5 py-3 text-sm outline-none"
+                    inputMode="numeric"
+                    placeholder={countryCfg.mobilePlaceholder}
+                    {...register("phone", {
+                      onChange: (e) => {
+                        e.target.value = normalizeMobile(country, e.target.value);
+                      },
+                    })}
+                  />
                 </div>
                 {errors.phone && <p className="mt-1 text-xs" style={{ color: "var(--error)" }}>{errors.phone.message}</p>}
               </div>
@@ -293,23 +342,32 @@ function SignupContent() {
             </p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold">State</label>
+                <label className="mb-1.5 block text-sm font-semibold">{countryCfg.regionLabel}</label>
                 <select className="field" value={preferredState} onChange={(e) => onStateChange(e.target.value)}>
-                  <option value="">Select state</option>
+                  <option value="">Select {countryCfg.regionLabel.toLowerCase()}</option>
                   {states.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-semibold">City</label>
-                <select
-                  className="field"
-                  value={preferredCity}
-                  onChange={(e) => setPreferredCity(e.target.value)}
-                  disabled={!preferredState || citiesLoading}
-                >
-                  <option value="">{citiesLoading ? "Loading…" : "Select city"}</option>
-                  {cities.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
+                {countryCfg.states ? (
+                  <input
+                    className="field"
+                    value={preferredCity}
+                    placeholder={country === "AE" ? "e.g. Dubai" : "e.g. Sydney"}
+                    onChange={(e) => setPreferredCity(e.target.value)}
+                  />
+                ) : (
+                  <select
+                    className="field"
+                    value={preferredCity}
+                    onChange={(e) => setPreferredCity(e.target.value)}
+                    disabled={!preferredState || citiesLoading}
+                  >
+                    <option value="">{citiesLoading ? "Loading…" : "Select city"}</option>
+                    {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-sm font-semibold">Service type</label>

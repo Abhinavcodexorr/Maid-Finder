@@ -5,17 +5,19 @@ import { use, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ProviderCard } from "@/components/marketplace/provider-card";
 import { Shimmer } from "@/components/ui/shimmer";
+import { useLocation } from "@/context/LocationContext";
 import { fetchLiveProviders } from "@/lib/services";
 import { citySlug } from "@/lib/cities";
 import type { Provider } from "@/types/marketplace";
 
 export default function CityPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
+  const { country } = useLocation();
   const [providers, setProviders] = useState<Provider[] | null>(null);
 
   useEffect(() => {
-    fetchLiveProviders().then(setProviders).catch(() => setProviders([]));
-  }, []);
+    fetchLiveProviders(country).then(setProviders).catch(() => setProviders([]));
+  }, [country]);
 
   const cities = useMemo(() => {
     const counts = new Map<string, number>();

@@ -1,9 +1,11 @@
+import type { CountryCode } from "@/lib/countries";
 import type { Provider } from "@/types/marketplace";
 
 /** The visitor's chosen place. Coordinates are present when it came from the device or a pincode lookup. */
 export interface UserLocation {
   city: string;
   state: string;
+  countryCode?: CountryCode;
   pincode?: string;
   lat?: number;
   lng?: number;

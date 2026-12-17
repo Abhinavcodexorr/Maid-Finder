@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES, formatMoney } from "@/lib/countries";
 import { ServiceGlyph } from "@/components/ui/service-glyph";
 import { getCategoryById, getCachedFavouriteIds, toggleFavouriteCached } from "@/lib/services";
 import { Icon } from "@/components/ui/icon";
@@ -34,6 +36,8 @@ export function ProviderCard({
 }) {
   const router = useRouter();
   const { user, isSubscribed } = useAuth();
+  const { country } = useLocation();
+  const providerCountry = provider.country ?? country;
   const cat = getCategoryById(provider.categoryId);
   const [imgFailed, setImgFailed] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -154,7 +158,7 @@ export function ProviderCard({
 
           <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-[var(--muted)]">
             <Icon name="map-pin" className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--primary)" }} />
-            <span className="truncate">{location || "India"}</span>
+            <span className="truncate">{location || COUNTRIES[providerCountry].name}</span>
             {provider.distanceKm !== undefined && <span className="font-semibold text-[var(--primary)]">· {formatDistance(provider.distanceKm)}</span>}
           </p>
 
@@ -168,7 +172,7 @@ export function ProviderCard({
           <div className="mt-auto pt-3">
             {provider.price > 0 ? (
               <p className="font-display text-[28px] font-extrabold leading-none" style={{ color: "var(--ink)" }}>
-                ₹{provider.price.toLocaleString("en-IN")}
+                {formatMoney(provider.price, providerCountry)}
                 <span className="ml-1.5 text-[13px] font-medium text-[var(--muted)]">/ month</span>
               </p>
             ) : (

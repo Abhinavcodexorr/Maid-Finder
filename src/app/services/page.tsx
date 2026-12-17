@@ -2,6 +2,8 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES } from "@/lib/countries";
 import { getCategories, fetchCatalogServices } from "@/lib/services";
 import { ServiceGlyph, serviceImage } from "@/components/ui/service-glyph";
 import { Icon } from "@/components/ui/icon";
@@ -75,6 +77,8 @@ const CATEGORY_DETAILS: Record<
 };
 
 export default function ServicesPage() {
+  const { country } = useLocation();
+  const countryCfg = COUNTRIES[country];
   const [searchQuery, setSearchQuery] = useState("");
   // Services come from the admin-managed catalog (what providers register
   // under); the bundled list is only the fallback if it can't be loaded.
@@ -84,7 +88,7 @@ export default function ServicesPage() {
   const [catalogExtras, setCatalogExtras] = useState<Record<string, { imageUrl?: string; subCategories: string[] }>>({});
   useEffect(() => {
     let cancelled = false;
-    fetchCatalogServices()
+    fetchCatalogServices(country)
       .then((services) => {
         if (cancelled) return;
         if (services.length === 0) {
@@ -113,7 +117,7 @@ export default function ServicesPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [country]);
   // Filter categories by search
   const filteredCategories = useMemo(() => {
     if (!searchQuery.trim()) return categories;
@@ -132,8 +136,8 @@ export default function ServicesPage() {
       <PageHeader
         eyebrow="Service Directory"
         title="Verified Domestic Services"
-        accent="Across India"
-        subtitle="Directly connect with background-screened maids, cooks, babysitters, drivers and home professionals across Indian cities. Zero agency commissions."
+        accent={`Across ${countryCfg.name}`}
+        subtitle={`Directly connect with background-screened maids, cooks, babysitters, drivers and home professionals in ${countryCfg.name}. Zero agency commissions.`}
       >
         <div className="mx-auto max-w-lg">
             <div className="flex items-center rounded-2xl border border-[var(--line)] bg-white p-2 shadow-lg transition-all focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary-soft)] focus-within:bg-white">

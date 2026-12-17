@@ -11,10 +11,12 @@ interface NominatimAddress {
   city?: string;
   town?: string;
   village?: string;
+  suburb?: string;
   county?: string;
   state_district?: string;
   state?: string;
   postcode?: string;
+  country_code?: string;
 }
 
 function toPlace(lat: number, lng: number, address: NominatimAddress) {
@@ -22,19 +24,28 @@ function toPlace(lat: number, lng: number, address: NominatimAddress) {
     success: true,
     lat,
     lng,
-    city: address.city || address.town || address.state_district || address.county || address.village || "",
+    city: address.city || address.town || address.state_district || address.county || address.suburb || address.village || "",
     state: address.state || "",
     pincode: address.postcode || "",
+    countryCode: address.country_code ? address.country_code.toUpperCase() : undefined,
   };
 }
+
+const SUPPORTED_COUNTRY_CODES = new Set(["in", "au", "ae"]);
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const pincode = params.get("pincode");
   const query = params.get("q");
   const lat = params.get("lat");
-  // Restricts forward searches to one country; India unless the caller says otherwise.
-  const countryCode = params.get("country")?.toLowerCase() === "au" ? "au" : "in";
+  const requestedCountry = params.get("country")?.toLowerCase();
+  // Restricts forward searches to one supported country, or all supported countries when "all".
+  const countryCode =
+    requestedCountry === "all"
+      ? "in,au,ae"
+      : requestedCountry && SUPPORTED_COUNTRY_CODES.has(requestedCountry)
+      ? requestedCountry
+      : "in";
   const lng = params.get("lng");
 
   try {

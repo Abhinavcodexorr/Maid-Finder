@@ -3,6 +3,8 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
+import { formatMoney } from "@/lib/countries";
 import { fetchFavouriteProviders, toggleFavouriteCached, getCategories } from "@/lib/services";
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
@@ -24,6 +26,7 @@ const CATEGORY_EMOJIS: Record<string, string> = {
 
 export default function SavedProfessionalsPage() {
   const { user, isSubscribed } = useAuth();
+  const { country } = useLocation();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [savedProviders, setSavedProviders] = useState<Provider[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,12 +43,12 @@ export default function SavedProfessionalsPage() {
     // state derivable from render, so this is an intentional effect sync.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
-    fetchFavouriteProviders()
+    fetchFavouriteProviders(country)
       .then((list) => { if (!cancelled) setSavedProviders(list); })
       .catch(() => { if (!cancelled) setSavedProviders([]); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user, country]);
 
   const filteredProviders = useMemo(() => {
     if (selectedCategory === "all") return savedProviders;
@@ -207,7 +210,7 @@ export default function SavedProfessionalsPage() {
                       {provider.area}, {provider.city}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-md bg-[var(--surface-muted)] px-2 py-1 font-semibold text-[var(--primary)]">
-                      ₹{provider.price.toLocaleString("en-IN")} {provider.priceUnit}
+                      {formatMoney(provider.price, provider.country ?? country)} {provider.priceUnit}
                     </span>
                     {typeof provider.rating === "number" && (
                       <span className="inline-flex items-center gap-1 rounded-md bg-[var(--surface-muted)] px-2 py-1">
@@ -227,14 +230,14 @@ export default function SavedProfessionalsPage() {
                     {isSubscribed && provider.phone ? (
                       <>
                         <a
-                          href={`tel:+${intlPhone(provider.phone)}`}
+                          href={`tel:+${intlPhone(provider.phone, provider.country ?? country)}`}
                           className="btn btn-primary btn-sm flex-1 text-xs"
                         >
                           <Icon name="phone" className="h-3.5 w-3.5" />
                           Call Now
                         </a>
                         <a
-                          href={`https://wa.me/${intlPhone(provider.phone)}`}
+                          href={`https://wa.me/${intlPhone(provider.phone, provider.country ?? country)}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="btn btn-sm flex-1 text-xs text-white"

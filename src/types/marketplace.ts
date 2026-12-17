@@ -1,3 +1,5 @@
+import type { CountryCode } from "@/lib/countries";
+
 // Fresh domain types for the Help Zone marketplace rebuild.
 // Kept separate from src/types/index.ts (the old booking-flow model) so the
 // two can coexist while pages are migrated screen by screen.
@@ -30,6 +32,8 @@ export interface Provider {
   area: string;
   city: string;
   state?: string;
+  country?: CountryCode;
+  countryCode?: string;
   /** Where the provider works; absent until the backend stores it (older registrations). */
   latitude?: number;
   longitude?: number;

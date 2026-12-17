@@ -1,4 +1,5 @@
 import { PROVIDERS } from "@/data/providers";
+import { formatMoney, maskedPhone, maskedPrice } from "@/lib/countries";
 import type { MaskedProvider, Provider, ProviderFilters } from "@/types/marketplace";
 
 const EXPERIENCE_RANGES: Record<NonNullable<ProviderFilters["experience"]>, [number, number]> = {
@@ -14,16 +15,17 @@ const EXPERIENCE_RANGES: Record<NonNullable<ProviderFilters["experience"]>, [num
  * same function signature can later be moved server-side without pages
  * needing to change — they only ever see the masked shape unless unlocked.
  */
-export function maskProvider(provider: Provider, hasAccess: boolean): MaskedProvider {
-  const priceMasked = `₹ ${"•".repeat(2)},${"•".repeat(3)}`;
-  const phoneMasked = "+91 98XXX XXXXX";
+export function maskProvider(provider: Provider, hasAccess: boolean, fallbackCountry?: string): MaskedProvider {
+  const country = provider.country ?? fallbackCountry;
+  const priceMasked = maskedPrice(country);
+  const phoneMasked = maskedPhone(country);
 
   if (hasAccess) {
     return {
       ...provider,
       price: provider.price,
       phone: provider.phone,
-      priceMasked: `₹${provider.price.toLocaleString("en-IN")} ${provider.priceUnit}`,
+      priceMasked: `${formatMoney(provider.price, country)} ${provider.priceUnit}`,
       phoneMasked: provider.phone,
     };
   }

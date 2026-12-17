@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES, formatMoney } from "@/lib/countries";
 import { Icon } from "@/components/ui/icon";
 import { CountUp } from "@/components/ui/count-up";
 import { ScrollStagger, ScrollStaggerItem } from "@/components/ui/scroll-reveal";
@@ -38,6 +40,8 @@ export function PlanCards({
   disabled?: boolean;
   ctaLabel?: string;
 }) {
+  const { country } = useLocation();
+  const cfg = COUNTRIES[country];
   return (
     <ScrollStagger className="mx-auto grid max-w-5xl items-stretch gap-6 lg:grid-cols-3">
       {plans.map((plan) => {
@@ -65,11 +69,11 @@ export function PlanCards({
                 {durationLabel(plan.durationDays)}
               </p>
               <p className="mt-3 flex items-baseline gap-2">
-                <span className="text-sm font-semibold" style={{ color: popular ? "rgba(255,255,255,0.7)" : "var(--muted)" }}>₹</span>
-                <span className="font-display text-5xl font-extrabold tracking-tight"><CountUp value={plan.price.toLocaleString("en-IN")} /></span>
+                <span className="text-sm font-semibold" style={{ color: popular ? "rgba(255,255,255,0.7)" : "var(--muted)" }}>{cfg.currencySymbol}</span>
+                <span className="font-display text-5xl font-extrabold tracking-tight"><CountUp value={plan.price.toLocaleString(cfg.locale)} /></span>
                 {plan.originalPrice ? (
                   <span className="text-sm line-through" style={{ color: popular ? "rgba(255,255,255,0.45)" : "var(--faint)" }}>
-                    ₹{plan.originalPrice.toLocaleString("en-IN")}
+                    {formatMoney(plan.originalPrice, country)}
                   </span>
                 ) : null}
               </p>

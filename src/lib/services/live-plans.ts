@@ -5,6 +5,7 @@
 // `Plan` shape, replacing the hardcoded PLANS constant in src/data/plans.ts.
 
 import type { Plan } from "@/types/marketplace";
+import type { CountryCode } from "@/lib/countries";
 import { getCustomerToken } from "@/lib/services/live-customer-auth";
 
 interface ApiPlan {
@@ -55,15 +56,16 @@ export async function recordLiveSubscription(planId: string, paymentRef?: string
   return true;
 }
 
-/** Every active membership plan, in the order the admin set, straight from the real backend. */
-export async function fetchLivePlans(): Promise<Plan[]> {
-  const response = await fetch("/api/plans", { cache: "no-store" });
+/** Every active membership plan for the chosen country, in the order the admin set, straight from the real backend. */
+export async function fetchLivePlans(country?: CountryCode): Promise<Plan[]> {
+  const url = country ? `/api/plans?country=${country}` : "/api/plans";
+  const response = await fetch(url, { cache: "no-store" });
   const res: ListResponse = await response.json();
   if (!res.success) throw new Error("Could not load membership plans.");
   return (res.data || []).map(mapApiPlanToPlan);
 }
 
-export async function fetchLivePlanById(id: string): Promise<Plan | null> {
-  const plans = await fetchLivePlans();
+export async function fetchLivePlanById(id: string, country?: CountryCode): Promise<Plan | null> {
+  const plans = await fetchLivePlans(country);
   return plans.find((p) => p.id === id) ?? null;
 }

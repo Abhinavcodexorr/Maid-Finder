@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { BatteryFull, Signal, Wifi } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 import { ServiceGlyph } from "@/components/ui/service-glyph";
+import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES } from "@/lib/countries";
 import { getCategoryById } from "@/lib/services";
 import type { Provider } from "@/types/marketplace";
 
@@ -48,6 +50,7 @@ const DECOR_PHOTOS = ["/images/services/cleaning.jpg", "/images/services/nanny.j
  * that professional's profile.
  */
 export function ProfileShowcase({ providers }: { providers: Provider[] }) {
+  const { country } = useLocation();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = providers.length;
@@ -173,7 +176,7 @@ export function ProfileShowcase({ providers }: { providers: Provider[] }) {
                     </p>
                     <p className="mt-2 flex items-center gap-1.5 text-sm" style={{ color: "var(--ink-light)" }}>
                       <Icon name="map-pin" className="h-4 w-4" style={{ color: "var(--primary)" }} />
-                      {[current.area, current.city].filter(Boolean).join(", ") || "India"}
+                      {[current.area, current.city].filter(Boolean).join(", ") || COUNTRIES[current.country ?? country].name}
                     </p>
                     <div className="mt-4 flex items-center justify-between">
                       <span className="rounded-xl px-3 py-2 text-xs font-bold" style={{ background: "var(--primary-soft)", color: "var(--primary-dark)" }}>

@@ -4,6 +4,8 @@ import { LiveCountdown } from "@/components/ui/live-countdown";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES, formatMoney } from "@/lib/countries";
 import { fetchLivePlans, getPaymentHistory } from "@/lib/services";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toaster";
@@ -11,13 +13,15 @@ import type { Plan } from "@/types/marketplace";
 
 export default function DashboardMembershipPage() {
   const { user, isSubscribed, subscription, refresh } = useAuth();
+  const { country } = useLocation();
+  const countryCfg = COUNTRIES[country];
   const [plans, setPlans] = useState<Plan[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    fetchLivePlans().then((list) => { if (!cancelled) setPlans(list); }).catch(() => {});
+    fetchLivePlans(country).then((list) => { if (!cancelled) setPlans(list); }).catch(() => {});
     return () => { cancelled = true; };
-  }, []);
+  }, [country]);
 
   const payments = useMemo(() => {
     if (!user) return [];
@@ -72,7 +76,7 @@ export default function DashboardMembershipPage() {
 
             <p className="text-sm max-w-xl" style={{ color: "var(--muted)" }}>
               {isSubscribed
-                ? `Your access is active through ${new Date(subscription?.endDate || "").toLocaleDateString("en-IN", {
+                ? `Your access is active through ${new Date(subscription?.endDate || "").toLocaleDateString(countryCfg.locale, {
                     day: "numeric",
                     month: "long",
                     year: "numeric",
@@ -172,14 +176,14 @@ export default function DashboardMembershipPage() {
 
                   <div className="mt-4 flex items-baseline gap-1">
                     <span className="font-display text-3xl font-extrabold" style={{ color: "var(--ink)" }}>
-                      ₹{p.price.toLocaleString("en-IN")}
+                      {formatMoney(p.price, country)}
                     </span>
                     <span className="text-xs" style={{ color: "var(--muted)" }}>
                       / {p.durationDays} days
                     </span>
                     {p.originalPrice && (
                       <span className="ml-2 text-xs line-through" style={{ color: "var(--faint)" }}>
-                        ₹{p.originalPrice}
+                        {formatMoney(p.originalPrice, country)}
                       </span>
                     )}
                   </div>
@@ -254,7 +258,7 @@ export default function DashboardMembershipPage() {
                       })}
                     </td>
                     <td className="py-3 font-semibold" style={{ color: "var(--ink)" }}>
-                      ₹{pmt.amount.toLocaleString("en-IN")}
+                      {formatMoney(pmt.amount, country)}
                     </td>
                     <td className="py-3" style={{ color: "var(--muted)" }}>
                       {pmt.mode}

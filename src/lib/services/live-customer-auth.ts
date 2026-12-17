@@ -6,6 +6,7 @@
 
 import { ApiError } from "@/lib/api-client";
 import { readJson, writeJson, removeKey, STORAGE_KEYS } from "@/lib/services/storage";
+import type { CountryCode } from "@/lib/countries";
 import type { PublicUser } from "@/lib/services/auth";
 
 interface ApiCustomer {
@@ -66,6 +67,7 @@ export interface LiveSignupInput {
   email: string;
   phone: string;
   password: string;
+  country?: CountryCode;
 }
 
 export async function registerCustomer(input: LiveSignupInput): Promise<PublicUser> {
@@ -74,6 +76,7 @@ export async function registerCustomer(input: LiveSignupInput): Promise<PublicUs
     email: input.email.trim().toLowerCase(),
     phone: input.phone.trim(),
     password: input.password,
+    ...(input.country && { country: input.country }),
   });
   return persist(result);
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlanCards } from "@/components/sections/plan-cards";
 import { Icon } from "@/components/ui/icon";
@@ -20,11 +21,12 @@ const PERKS = [
 export default function OffersPage() {
   const router = useRouter();
   const { user, isSubscribed } = useAuth();
+  const { country } = useLocation();
   const [plans, setPlans] = useState<Plan[] | null>(null);
 
   useEffect(() => {
-    fetchLivePlans().then(setPlans).catch(() => setPlans([]));
-  }, []);
+    fetchLivePlans(country).then(setPlans).catch(() => setPlans([]));
+  }, [country]);
 
   const onSelect = (planId: string) => {
     router.push(user ? `/checkout?plan=${planId}&redirect=${encodeURIComponent("/providers")}` : `/login?redirect=${encodeURIComponent("/offers")}`);

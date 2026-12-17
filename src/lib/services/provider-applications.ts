@@ -23,6 +23,7 @@ export interface ProviderApplicationProvider {
   area?: string;
   city?: string;
   state?: string;
+  emirate?: string;
   pincode?: string;
   mobileNumber?: string;
   imageUrl?: string;
@@ -156,6 +157,7 @@ export interface CompleteProfileInput {
   area?: string;
   city?: string;
   state?: string;
+  emirate?: string;
   pincode?: string;
   /** Where they work, so families can find them by distance. */
   latitude?: number;
@@ -190,6 +192,7 @@ export async function completeProviderProfile(input: CompleteProfileInput): Prom
     ...(input.area && { area: input.area }),
     ...(input.city && { city: input.city }),
     ...(input.state && { state: input.state }),
+    ...(input.emirate && { emirate: input.emirate }),
     ...(input.pincode && { pincode: input.pincode }),
     ...(input.country && { country: input.country }),
     ...(input.idDocuments?.length && { idProofs: input.idDocuments.map((d) => ({ idType: d.idType })) }),

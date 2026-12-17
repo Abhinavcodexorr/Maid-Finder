@@ -8,10 +8,12 @@ import { z } from "zod";
 import {
   completeProviderProfile,
   fetchCatalogServices,
+  getCategories,
   sendProviderOtp,
   uploadMedia,
   verifyProviderOtp,
 } from "@/lib/services";
+import { useLocation } from "@/context/LocationContext";
 import type { CatalogService } from "@/lib/services";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
@@ -36,8 +38,8 @@ type Step = 1 | 2 | 3 | 4;
 const detailsSchema = z.object({
   firstName: z.string().trim().min(1, "Enter your first name"),
   lastName: z.string().trim().min(1, "Enter your last name"),
-  state: z.string().min(1, "Select your state"),
-  city: z.string().trim().min(1, "Select your city"),
+  state: z.string().min(1, "Select your region"),
+  city: z.string().trim().min(1, "Enter or select your city"),
   area: z.string().trim().optional(),
   pincode: z.string().optional(),
 });
@@ -266,8 +268,9 @@ export default function RegisterProviderPage() {
   const [busy, setBusy] = useState(false);
   const [token, setToken] = useState("");
 
+  const { country: activeCountry } = useLocation();
   // The country drives the phone format, region lists, services and which government IDs are accepted.
-  const [country, setCountry] = useState<CountryCode>(DEFAULT_COUNTRY);
+  const [country, setCountry] = useState<CountryCode>(activeCountry || DEFAULT_COUNTRY);
   const config = COUNTRIES[country];
 
   // Mobile + OTP
@@ -316,20 +319,25 @@ export default function RegisterProviderPage() {
   const videoPreview = useMemo(() => (videoFile ? URL.createObjectURL(videoFile) : null), [videoFile]);
   useEffect(() => () => { if (videoPreview) URL.revokeObjectURL(videoPreview); }, [videoPreview]);
 
-  const loadServices = () => {
+  const loadServices = (targetCountry: CountryCode = country) => {
     setServicesStatus("loading");
-    fetchCatalogServices()
+    fetchCatalogServices(targetCountry)
       .then((list) => {
-        setServices(list);
+        if (list.length > 0) {
+          setServices(list);
+        } else {
+          setServices(getCategories().map((c) => ({ id: c.id, key: c.id, name: c.name })));
+        }
         setServicesStatus("ready");
       })
       .catch(() => setServicesStatus("error"));
   };
 
-  // The services list is the same for every country: whatever the services listing returns.
+  // Services are managed per country on the backend; fall back to default categories if empty.
   useEffect(() => {
-    loadServices();
-  }, []);
+    loadServices(country);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [country]);
 
   // The region list follows the chosen country.
   useEffect(() => {
@@ -444,7 +452,10 @@ export default function RegisterProviderPage() {
   // into coordinates so families can search by distance. Failing to find them
   // must never block registration — the profile then just has no map position.
   const findCoordinates = async (values: DetailsValues): Promise<{ latitude: number; longitude: number } | null> => {
-    const hasPostal = values.pincode && new RegExp(`^\\d{${config.postalLength}}$`).test(values.pincode);
+    const hasPostal =
+      config.postalLength !== null &&
+      Boolean(values.pincode) &&
+      new RegExp(`^\\d{${config.postalLength}}$`).test(values.pincode || "");
     const query = hasPostal ? `pincode=${values.pincode}` : `q=${encodeURIComponent(`${values.city}, ${values.state}`)}`;
     try {
       const place = await (await fetch(`/api/geo/locate?${query}&country=${country}`)).json();
@@ -456,7 +467,7 @@ export default function RegisterProviderPage() {
 
   const onDetails = async (values: DetailsValues) => {
     if (categoryIds.length === 0) return setCategoryError("Select the work you do");
-    if (values.pincode && !new RegExp(`^\\d{${config.postalLength}}$`).test(values.pincode)) {
+    if (config.postalLength !== null && values.pincode && !new RegExp(`^\\d{${config.postalLength}}$`).test(values.pincode)) {
       return toast({ title: `Enter a ${config.postalLength}-digit ${config.postalLabel.toLowerCase()} or leave it empty`, variant: "error" });
     }
     setCategoryError("");
@@ -470,6 +481,7 @@ export default function RegisterProviderPage() {
         lastName: values.lastName,
         categoryIds,
         state: values.state,
+        ...(country === "AE" && { emirate: values.state }),
         city: values.city,
         area: values.area || values.city,
         pincode: values.pincode,
@@ -717,7 +729,7 @@ export default function RegisterProviderPage() {
                     {servicesStatus === "error" && (
                       <p className="mt-1 text-xs" style={{ color: "var(--error)" }}>
                         Couldn&apos;t load services.{" "}
-                        <button type="button" onClick={loadServices} className="font-semibold underline">Try again</button>
+                        <button type="button" onClick={() => loadServices(country)} className="font-semibold underline">Try again</button>
                       </p>
                     )}
                   </div>
@@ -763,7 +775,7 @@ export default function RegisterProviderPage() {
                   </div>
                   <div>
                     <label className="mb-1.5 block text-sm font-semibold" htmlFor="pincode">{config.postalLabel}</label>
-                    <input id="pincode" inputMode="numeric" maxLength={config.postalLength} className="field" {...register("pincode")} />
+                    <input id="pincode" inputMode="numeric" maxLength={config.postalLength ?? 10} placeholder={config.postalLength === null ? "Optional" : undefined} className="field" {...register("pincode")} />
                   </div>
                 </div>
 

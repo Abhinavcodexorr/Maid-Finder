@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
 import { fetchLivePlans } from "@/lib/services";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
@@ -17,17 +18,19 @@ function MembershipContent() {
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect") || "/providers";
   const { user, isSubscribed } = useAuth();
+  const { country } = useLocation();
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedCountry, setLoadedCountry] = useState<string | null>(null);
+  const loading = loadedCountry !== country;
 
   useEffect(() => {
     let cancelled = false;
-    fetchLivePlans()
+    fetchLivePlans(country)
       .then((list) => { if (!cancelled) setPlans(list); })
       .catch(() => { if (!cancelled) setPlans([]); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+      .finally(() => { if (!cancelled) setLoadedCountry(country); });
     return () => { cancelled = true; };
-  }, []);
+  }, [country]);
 
   const onSelect = (planId: string) => {
     if (!user) {

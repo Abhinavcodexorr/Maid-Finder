@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES } from "@/lib/countries";
 import { RADIUS_OPTIONS } from "@/lib/geo";
 
 /** Only pages that list or search professionals get the bar; everywhere else it would be noise. */
@@ -16,7 +17,9 @@ const SHOWN_PREFIXES = ["/providers", "/services", "/city", "/find-my-match"];
  */
 export function LocationBar() {
   const pathname = usePathname();
-  const { location, radiusKm, ready, promptDismissed, busy, error, detectFromDevice, setFromQuery, setRadiusKm, clear, dismissPrompt } = useLocation();
+  const { country, location, radiusKm, ready, promptDismissed, busy, error, detectFromDevice, setFromQuery, setRadiusKm, clear, dismissPrompt } = useLocation();
+  const cfg = COUNTRIES[country];
+  const placePlaceholder = cfg.postalLength ? `City or ${cfg.postalLabel.toLowerCase()}` : "City or area (e.g. Dubai)";
   const [editing, setEditing] = useState(false);
   const [place, setPlace] = useState("");
 
@@ -82,8 +85,8 @@ export function LocationBar() {
               <input
                 value={place}
                 onChange={(e) => setPlace(e.target.value.slice(0, 60))}
-                placeholder="City or pincode"
-                aria-label="City or pincode"
+                placeholder={placePlaceholder}
+                aria-label={placePlaceholder}
                 className="field !w-36 !py-1.5 text-sm sm:!w-48"
               />
               <button type="submit" disabled={busy || place.trim().length < 3} className="btn btn-outline btn-sm">

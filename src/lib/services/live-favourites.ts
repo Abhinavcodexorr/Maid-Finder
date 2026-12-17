@@ -7,6 +7,7 @@
 // favourites endpoint is protected server-side.
 
 import { ApiError } from "@/lib/api-client";
+import type { CountryCode } from "@/lib/countries";
 import { getCustomerToken } from "@/lib/services/live-customer-auth";
 import { fetchLiveProviders, mapApiProviderToProvider, type ApiProvider } from "@/lib/services/live-providers";
 import type { Provider } from "@/types/marketplace";
@@ -29,7 +30,7 @@ function authHeaders(): HeadersInit {
 }
 
 /** Every provider the signed-in customer has favourited, in the shared `Provider` shape. */
-export async function fetchFavouriteProviders(): Promise<Provider[]> {
+export async function fetchFavouriteProviders(country?: CountryCode): Promise<Provider[]> {
   const response = await fetch("/api/customers/favourites", {
     headers: authHeaders(),
     cache: "no-store",
@@ -43,7 +44,7 @@ export async function fetchFavouriteProviders(): Promise<Provider[]> {
   // The favourites endpoint returns a trimmed provider (no services, experience, city…),
   // so fill each one in from the full public listing where it is available.
   try {
-    const full = new Map((await fetchLiveProviders()).map((p) => [p.id, p]));
+    const full = new Map((await fetchLiveProviders(country)).map((p) => [p.id, p]));
     return saved.map((p) => full.get(p.id) ?? p);
   } catch {
     return saved;
