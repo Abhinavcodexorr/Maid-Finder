@@ -48,7 +48,7 @@ export function HoverMenu({
         onClick={close}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="relative flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-[15px] font-semibold transition-colors xl:px-3.5"
+        className="relative flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-[14.5px] font-semibold transition-colors xl:px-2.5"
         style={{ color: lit ? "var(--primary)" : "var(--ink)" }}
       >
         {label}

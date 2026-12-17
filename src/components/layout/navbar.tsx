@@ -111,7 +111,7 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="relative whitespace-nowrap rounded-lg px-2 py-2 text-[15px] font-semibold transition-colors hover:text-[var(--primary)] xl:px-3.5"
+                  className="relative whitespace-nowrap rounded-lg px-2 py-2 text-[14.5px] font-semibold transition-colors hover:text-[var(--primary)] xl:px-2.5"
                   style={{
                     color: active ? "var(--primary)" : "var(--ink)",
                   }}
@@ -131,7 +131,7 @@ export function Navbar() {
           </div>
 
           {/* Right Section */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
             <ThemeSwitch />
             {/* Subscription badge */}
             {isSubscribed && (
@@ -262,9 +262,12 @@ export function Navbar() {
             >
               <div className="flex items-center justify-between border-b px-5 py-4" style={{ borderColor: "var(--line)" }}>
                 <Logo size={28} wordmarkClassName="text-base" />
-                <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu">
-                  <Icon name="x" className="h-5 w-5" style={{ color: "var(--muted)" }} />
-                </button>
+                <div className="flex items-center gap-2">
+                  <ThemeSwitch />
+                  <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+                    <Icon name="x" className="h-5 w-5" style={{ color: "var(--muted)" }} />
+                  </button>
+                </div>
               </div>
 
               {user && (
