@@ -218,13 +218,25 @@ export default function HomePage() {
             </motion.ul>
           </div>
 
-          {/* Hero artwork: blue arch with family, verified seal and stat cards */}
+          {/* Hero artwork: arch with family, verified seal and stat cards (Blue or Maroon per active theme) */}
           <motion.div {...heroAnim(0.2)} className="relative mx-auto w-full max-w-md lg:max-w-[34rem]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/helpzone-hero-family.webp"
               alt="A caregiver with a happy family, with a verified background-checked seal"
-              className="block h-auto w-full"
+              className="block h-auto w-full theme-blue-only"
+              style={{
+                WebkitMaskImage: "linear-gradient(to right, transparent, #000 4%, #000 96%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent)",
+                WebkitMaskComposite: "source-in",
+                maskImage: "linear-gradient(to right, transparent, #000 4%, #000 96%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent)",
+                maskComposite: "intersect",
+              }}
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/helpzone-hero-family-maroon.webp"
+              alt="A caregiver with a happy family, with a verified background-checked seal"
+              className="block h-auto w-full theme-maroon-only"
               style={{
                 WebkitMaskImage: "linear-gradient(to right, transparent, #000 4%, #000 96%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent)",
                 WebkitMaskComposite: "source-in",
