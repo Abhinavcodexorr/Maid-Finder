@@ -208,6 +208,16 @@ export function BrowseProviders({
     chips.push({ label: sk, onClear: () => toggleCsvParam("skills", sk, selectedSkills) });
   });
 
+  const availableScheduleOptions = useMemo(
+    () =>
+      AVAILABILITY_OPTIONS.filter(
+        (o) =>
+          availabilityType === o.id ||
+          activeProviders.some((p) => p.availabilityType === o.id || (o.id === "hourly" && p.priceUnit === "per hour"))
+      ),
+    [activeProviders, availabilityType]
+  );
+
   const filtersPanel = (
     <div className="space-y-6">
       {!lockedCategoryId && (
@@ -290,7 +300,7 @@ export function BrowseProviders({
           onChange={(e) => updateParams({ availability: e.target.value || null })}
         >
           <option value="">Any Schedule</option>
-          {AVAILABILITY_OPTIONS.map((o) => (
+          {availableScheduleOptions.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
             </option>

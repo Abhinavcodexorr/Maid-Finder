@@ -24,6 +24,7 @@ export interface Provider {
   lastName: string;
   photo?: string;
   categoryId: string;
+  categoryIds?: string[];
   skills: string[];
   experienceYears: number;
   gender: Gender;

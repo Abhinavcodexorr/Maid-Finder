@@ -6,11 +6,12 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { HoverMenu, MenuHeading, MenuItem } from "@/components/layout/hover-menu";
 import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES } from "@/lib/countries";
 import type { CatalogService } from "@/lib/services";
 import { fetchCatalogServices, fetchLiveProviders, getCategoryById } from "@/lib/services";
 import { getFeaturedProvidersFrom } from "@/lib/services/providers";
 import { colorForCategory } from "@/lib/category-colors";
-import type { Provider } from "@/types/marketplace";
+import type { AvailabilityType, Provider } from "@/types/marketplace";
 import { Shimmer } from "@/components/ui/shimmer";
 import { ServiceGlyph, serviceImage } from "@/components/ui/service-glyph";
 
@@ -18,32 +19,41 @@ const MENU_PROFESSIONALS = 3;
 
 const MENU_SPECIALISTS = 8;
 
-const SCHEDULE_NOTE = {
+const SCHEDULE_NOTE: Record<Exclude<AvailabilityType, "live-in">, string> = {
   "full-time": "Full-day work (8–10 hrs)",
   "part-time": "A few hours daily (2–4 hrs)",
   hourly: "Hourly slots billed per hour",
   "one-time": "Hours that suit you",
-} as const;
+};
 
-/** "Find Professionals" nav item: opens a short list of professionals, each linking to their profile. */
+const ALL_SCHEDULES: Array<{ id: Exclude<AvailabilityType, "live-in">; label: string; note: string }> = [
+  { id: "part-time", label: "Part-time (2–4h)", note: SCHEDULE_NOTE["part-time"] },
+  { id: "hourly", label: "Hourly", note: SCHEDULE_NOTE.hourly },
+  { id: "full-time", label: "Full-day", note: SCHEDULE_NOTE["full-time"] },
+  { id: "one-time", label: "Flexible", note: SCHEDULE_NOTE["one-time"] },
+];
+
+/** "Find Professionals" nav item: opens only the types, services, and profiles that actually exist in the active country. */
 export function ProfessionalsMenu({ active }: { active: boolean }) {
   const { country } = useLocation();
-  const [all, setAll] = useState<Provider[] | null>(null);
-  const [services, setServices] = useState<CatalogService[]>([]);
-  const loadedCountryRef = useRef<string | null>(null);
+  const countryCfg = COUNTRIES[country];
+  const [loaded, setLoaded] = useState<{ country: string; all: Provider[]; services: CatalogService[] } | null>(null);
+  const loadingCountryRef = useRef<string | null>(null);
 
   const loadFor = (targetCountry = country) => {
-    if (loadedCountryRef.current === targetCountry) return;
-    loadedCountryRef.current = targetCountry;
-    fetchCatalogServices(targetCountry, { onlyWithProviders: true })
-      .then(setServices)
-      .catch(() => setServices([]));
-    fetchLiveProviders(targetCountry)
-      .then(setAll)
-      .catch(() => setAll([]));
+    if (loadingCountryRef.current === targetCountry) return;
+    loadingCountryRef.current = targetCountry;
+    Promise.all([
+      fetchCatalogServices(targetCountry, { onlyWithProviders: true }).catch(() => [] as CatalogService[]),
+      fetchLiveProviders(targetCountry).catch(() => [] as Provider[]),
+    ]).then(([services, all]) => {
+      if (loadingCountryRef.current === targetCountry) {
+        setLoaded({ country: targetCountry, all, services });
+      }
+    });
   };
 
-  // Reload when the visitor switches country so the menu reflects the active country.
+  // Reload when the visitor's active country changes so the hover menu matches that country.
   useEffect(() => {
     loadFor(country);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,16 +61,27 @@ export function ProfessionalsMenu({ active }: { active: boolean }) {
 
   const load = () => loadFor(country);
 
-  const serviceNames = Object.fromEntries(services.map((svc) => [svc.key, svc.name]));
-  const providers = all === null ? null : getFeaturedProvidersFrom(all, MENU_PROFESSIONALS);
+  const isLoading = loaded?.country !== country;
+  const all = isLoading ? null : loaded.all;
+  const services = isLoading ? null : loaded.services;
 
-  const specialists = services.slice(0, MENU_SPECIALISTS);
-  const schedules = [
-    { id: "part-time", label: "Part-time (2–4h)", note: SCHEDULE_NOTE["part-time"] },
-    { id: "hourly", label: "Hourly", note: SCHEDULE_NOTE["hourly"] },
-    { id: "full-time", label: "Full-day", note: SCHEDULE_NOTE["full-time"] },
-    { id: "one-time", label: "Flexible", note: SCHEDULE_NOTE["one-time"] },
-  ];
+  // Only keep services, schedule types, and stay modes that have at least one approved provider in this country.
+  const activeServices =
+    services && all
+      ? services.filter((svc) =>
+          all.some((p) => (p.categoryIds?.length ? p.categoryIds : [p.categoryId]).includes(svc.key))
+        )
+      : [];
+  const serviceNames = Object.fromEntries(activeServices.map((svc) => [svc.key, svc.name]));
+  const providers = all === null ? null : getFeaturedProvidersFrom(all, MENU_PROFESSIONALS);
+  const specialists = activeServices.slice(0, MENU_SPECIALISTS);
+  const availableSchedules = all
+    ? ALL_SCHEDULES.filter((x) =>
+        all.some((p) => p.availabilityType === x.id || (x.id === "hourly" && p.priceUnit === "per hour"))
+      )
+    : [];
+  const hasLiveIn = Boolean(all?.some((p) => (p.stay ?? []).includes("live-in")));
+  const hasLiveOut = Boolean(all?.some((p) => (p.stay ?? []).includes("live-out")));
 
   return (
     <HoverMenu label="Find Professionals" href="/providers" active={active} onOpen={load}>
@@ -68,22 +89,41 @@ export function ProfessionalsMenu({ active }: { active: boolean }) {
         <div className="grid gap-10 md:grid-cols-[0.8fr_1.4fr_340px]">
           <div>
             <MenuHeading>By type</MenuHeading>
-            <MenuItem href="/providers" title="All professionals" note="Browse every verified profile" onClick={close} />
-            {schedules.map((x) => (
-              <MenuItem key={x.id} href={`/providers?availability=${x.id}`} title={x.label} note={x.note} onClick={close} />
-            ))}
-            <MenuItem href="/providers?stay=live-in" title="Live-in" note="Stays at your home" onClick={close} />
-            <MenuItem href="/providers?stay=live-out" title="Live-out" note="Comes in each day" onClick={close} />
+            {isLoading ? (
+              <div className="mt-2 space-y-2.5" aria-busy="true">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Shimmer key={i} className="h-10 rounded-2xl" />
+                ))}
+              </div>
+            ) : (all?.length ?? 0) === 0 ? (
+              <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
+                No professionals registered in {countryCfg.name} yet.
+              </p>
+            ) : (
+              <>
+                <MenuItem href="/providers" title="All professionals" note="Browse every verified profile" onClick={close} />
+                {availableSchedules.map((x) => (
+                  <MenuItem key={x.id} href={`/providers?availability=${x.id}`} title={x.label} note={x.note} onClick={close} />
+                ))}
+                {hasLiveIn && <MenuItem href="/providers?stay=live-in" title="Live-in" note="Stays at your home" onClick={close} />}
+                {hasLiveOut && <MenuItem href="/providers?stay=live-out" title="Live-out" note="Comes in each day" onClick={close} />}
+              </>
+            )}
           </div>
 
           <div>
             <MenuHeading>Specialists</MenuHeading>
-            {services.length === 0 && (
+            {isLoading && (
               <div className="space-y-3" aria-busy="true">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <Shimmer key={i} className="h-12 rounded-2xl" />
                 ))}
               </div>
+            )}
+            {!isLoading && specialists.length === 0 && (
+              <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
+                No specialists available in {countryCfg.name} yet.
+              </p>
             )}
             <div className="grid grid-cols-2 gap-x-6">
               {specialists.map((svc) => (
@@ -112,7 +152,9 @@ export function ProfessionalsMenu({ active }: { active: boolean }) {
               </div>
             )}
             {providers !== null && providers.length === 0 && (
-              <p className="mt-3 text-sm" style={{ color: "var(--muted)" }}>No professionals listed yet.</p>
+              <p className="mt-3 text-sm" style={{ color: "var(--muted)" }}>
+                No professionals listed in {countryCfg.name} yet.
+              </p>
             )}
             <div className="mt-3 space-y-1">
               {(providers ?? []).map((p) => {
@@ -138,9 +180,11 @@ export function ProfessionalsMenu({ active }: { active: boolean }) {
                 );
               })}
             </div>
-            <Link href="/providers" onClick={close} className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--primary)" }}>
-              Browse all professionals <Icon name="arrow-right" className="h-4 w-4" />
-            </Link>
+            {(providers?.length ?? 0) > 0 && (
+              <Link href="/providers" onClick={close} className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--primary)" }}>
+                Browse all professionals <Icon name="arrow-right" className="h-4 w-4" />
+              </Link>
+            )}
           </div>
         </div>
       )}

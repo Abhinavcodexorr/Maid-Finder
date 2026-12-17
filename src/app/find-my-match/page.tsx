@@ -44,9 +44,27 @@ export default function FindMyMatchPage() {
     [providers],
   );
 
+  const availableSchedules = useMemo(() => {
+    const all = providers ?? [];
+    const byService = all.filter((p) => {
+      if (!service) return true;
+      const cats = p.categoryIds?.length ? p.categoryIds : [p.categoryId];
+      return cats.includes(service.key) || p.skills.includes(service.name);
+    });
+    return SCHEDULES.filter(
+      (s) =>
+        s.id === "any" ||
+        byService.some((p) => p.availabilityType === s.id || (s.id === "hourly" && p.priceUnit === "per hour"))
+    );
+  }, [providers, service]);
+
   const { matches, relaxed } = useMemo(() => {
     const all = providers ?? [];
-    const byService = all.filter((p) => !service || p.categoryId === service.key || p.skills.includes(service.name));
+    const byService = all.filter((p) => {
+      if (!service) return true;
+      const cats = p.categoryIds?.length ? p.categoryIds : [p.categoryId];
+      return cats.includes(service.key) || p.skills.includes(service.name);
+    });
     const strict = byService.filter(
       (p) => (!schedule || schedule === "any" || p.availabilityType === schedule) && (!city || p.city === city),
     );
@@ -122,7 +140,7 @@ export default function FindMyMatchPage() {
                 <>
                   <h2 className="font-display text-center text-h2">What schedule suits you?</h2>
                   <div className="mx-auto mt-8 grid max-w-2xl gap-3 sm:grid-cols-2">
-                    {SCHEDULES.map((o) => (
+                    {availableSchedules.map((o) => (
                       <button key={o.id} type="button" onClick={() => { setSchedule(o.id); setStep(3); }} className={optionClass} style={{ borderColor: "var(--line)" }}>
                         <span className="block text-base font-bold">{o.label}</span>
                         <span className="mt-0.5 block text-sm" style={{ color: "var(--muted)" }}>{o.note}</span>

@@ -95,7 +95,8 @@ function matchesFilters(p: Provider, filters: ProviderFilters): boolean {
     );
     if (matched) targetCategoryIds.add(matched.id);
   }
-  if (targetCategoryIds.size > 0 && !targetCategoryIds.has(p.categoryId)) return false;
+  const providerCats = p.categoryIds?.length ? p.categoryIds : [p.categoryId];
+  if (targetCategoryIds.size > 0 && !providerCats.some((id) => targetCategoryIds.has(id))) return false;
 
   // 2. Keyword search (q)
   if (filters.q && filters.q.trim()) {
@@ -225,7 +226,14 @@ export function getSimilarProviders(provider: Provider, limit = 3): Provider[] {
 }
 
 export function getSimilarProvidersFrom(source: Provider[], provider: Provider, limit = 3): Provider[] {
-  return source.filter((p) => p.categoryId === provider.categoryId && p.id !== provider.id).slice(0, limit);
+  const target = new Set(provider.categoryIds?.length ? provider.categoryIds : [provider.categoryId]);
+  return source
+    .filter((p) => {
+      if (p.id === provider.id) return false;
+      const cats = p.categoryIds?.length ? p.categoryIds : [p.categoryId];
+      return cats.some((id) => target.has(id));
+    })
+    .slice(0, limit);
 }
 
 export function getFeaturedProviders(limit = 6): Provider[] {

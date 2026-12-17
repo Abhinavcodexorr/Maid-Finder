@@ -153,6 +153,7 @@ export function mapApiProviderToProvider(raw: ApiProvider): Provider {
     lastName,
     photo: raw.imageUrl,
     categoryId: categoryIds[0] ?? "",
+    categoryIds,
     skills,
     experienceYears: raw.experienceYears ?? 0,
     gender: (raw.gender?.toLowerCase() as Gender) || "female",

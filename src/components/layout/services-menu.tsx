@@ -5,23 +5,27 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { HoverMenu, MenuHeading } from "@/components/layout/hover-menu";
 import { useLocation } from "@/context/LocationContext";
+import { COUNTRIES } from "@/lib/countries";
 import { fetchCatalogServices } from "@/lib/services";
 import type { CatalogService } from "@/lib/services";
 import { ServiceGlyph, serviceImage } from "@/components/ui/service-glyph";
 import { Shimmer } from "@/components/ui/shimmer";
 
-/** "Services" nav item: opens a list of every service, each linking to that service's professionals. */
+/** "Services" nav item: opens only the services that actually have registered approved professionals in the active country. */
 export function ServicesMenu({ active }: { active: boolean }) {
   const { country } = useLocation();
-  const [services, setServices] = useState<CatalogService[] | null>(null);
+  const countryCfg = COUNTRIES[country];
+  const [loaded, setLoaded] = useState<{ country: string; list: CatalogService[] } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     fetchCatalogServices(country, { onlyWithProviders: true })
-      .then((list) => { if (!cancelled) setServices(list); })
-      .catch(() => { if (!cancelled) setServices([]); });
+      .then((list) => { if (!cancelled) setLoaded({ country, list }); })
+      .catch(() => { if (!cancelled) setLoaded({ country, list: [] }); });
     return () => { cancelled = true; };
   }, [country]);
+
+  const services = loaded?.country === country ? loaded.list : null;
 
   return (
     <HoverMenu label="Services" href="/services" active={active}>
@@ -37,7 +41,9 @@ export function ServicesMenu({ active }: { active: boolean }) {
               </div>
             )}
             {services !== null && services.length === 0 && (
-              <p className="text-sm" style={{ color: "var(--muted)" }}>Services are unavailable right now.</p>
+              <p className="text-sm" style={{ color: "var(--muted)" }}>
+                No services have registered professionals in {countryCfg.name} yet.
+              </p>
             )}
             <div className="grid grid-cols-2 gap-x-8 gap-y-1 lg:grid-cols-3">
               {(services ?? []).map((svc) => (

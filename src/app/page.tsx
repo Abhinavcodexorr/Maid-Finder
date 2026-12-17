@@ -275,7 +275,7 @@ export default function HomePage() {
 
         {catalog !== null && catalog.length === 0 && (
           <div className="card py-10 text-center text-sm" style={{ color: "var(--muted)" }}>
-            Services are unavailable right now. Please try again shortly.
+            No services with registered professionals are live in {countryCfg.name} yet.
           </div>
         )}
 

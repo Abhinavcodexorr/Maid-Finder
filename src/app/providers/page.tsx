@@ -71,8 +71,10 @@ function FilterPanel({
   categoryIds,
   area,
   experience,
+  availOptions,
   availabilityType,
   workingHours,
+  stayOptions,
   stay,
   gender,
   selectedLanguages,
@@ -92,8 +94,10 @@ function FilterPanel({
   categoryIds: string[];
   area: string;
   experience: ProviderFilters["experience"];
+  availOptions: { id: AvailabilityType; label: string }[];
   availabilityType: AvailabilityType | undefined;
   workingHours: string;
+  stayOptions: StayOption[];
   stay: StayOption | undefined;
   gender: Gender | undefined;
   selectedLanguages: string[];
@@ -217,7 +221,7 @@ function FilterPanel({
           onChange={(e) => updateParams({ availability: e.target.value || null })}
         >
           <option value="">Any Schedule</option>
-          {AVAIL_OPTIONS.map((o) => (
+          {availOptions.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
             </option>
@@ -275,18 +279,23 @@ function FilterPanel({
       </div>
 
       {/* Live-in / live-out */}
-      <div>
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">Stay</p>
-        <select
-          className="field !rounded-xl text-sm"
-          value={stay ?? ""}
-          onChange={(e) => updateParams({ stay: e.target.value || null })}
-        >
-          <option value="">Live-in or live-out</option>
-          <option value="live-in">Live-in</option>
-          <option value="live-out">Live-out</option>
-        </select>
-      </div>
+      {(stayOptions.length > 0 || stay) && (
+        <div>
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">Stay</p>
+          <select
+            className="field !rounded-xl text-sm"
+            value={stay ?? ""}
+            onChange={(e) => updateParams({ stay: e.target.value || null })}
+          >
+            <option value="">Live-in or live-out</option>
+            {stayOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt === "live-in" ? "Live-in" : "Live-out"}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {/* Experience Range */}
       <div>
@@ -566,6 +575,24 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
     chips.push({ label: sk, onClear: () => toggleCsv("skills", sk, selectedSkills) });
   });
 
+  const availOptions = useMemo(
+    () =>
+      AVAIL_OPTIONS.filter(
+        (o) =>
+          availabilityType === o.id ||
+          activeProviders.some((p) => p.availabilityType === o.id || (o.id === "hourly" && p.priceUnit === "per hour"))
+      ),
+    [activeProviders, availabilityType]
+  );
+
+  const stayOptions = useMemo(
+    () =>
+      (["live-in", "live-out"] as StayOption[]).filter(
+        (opt) => stay === opt || activeProviders.some((p) => (p.stay ?? []).includes(opt))
+      ),
+    [activeProviders, stay]
+  );
+
   const filterProps = {
     categories,
     countryName: countryCfg.name,
@@ -575,8 +602,10 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
     categoryIds,
     area,
     experience,
+    availOptions,
     availabilityType,
     workingHours,
+    stayOptions,
     stay,
     gender,
     selectedLanguages,
