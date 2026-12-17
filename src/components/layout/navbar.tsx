@@ -142,15 +142,6 @@ export function Navbar() {
 
             {user ? (
               <>
-                {/* Notifications bell */}
-                <button
-                  type="button"
-                  className="relative hidden rounded-lg p-2 transition-colors hover:bg-[var(--line-light)] xl:block"
-                  aria-label="Notifications"
-                >
-                  <Icon name="bell" className="h-5 w-5" style={{ color: "var(--muted)" }} />
-                </button>
-
                 {/* Profile dropdown */}
                 <div className="relative hidden xl:block" ref={menuRef}>
                   <button
