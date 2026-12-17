@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useAuth } from "@/context/AuthContext";
 import { DEFAULT_RADIUS_KM, type UserLocation } from "@/lib/geo";
 import { COUNTRIES, DEFAULT_COUNTRY, isCountryCode, type CountryCode } from "@/lib/countries";
+import { fetchLiveProviders } from "@/lib/services/live-providers";
 import type { GeolocatorLocation } from "geolocator";
 
 const COUNTRY_KEY = "helpzone_user_country";
@@ -259,15 +260,35 @@ export function LocationProvider({ children }: { children: ReactNode }) {
           place = await lookup(`q=${encodeURIComponent(value)}&country=all`);
         }
         if (!place.success || place.lat === undefined || place.lng === undefined) {
+          // Fallback: match against registered providers in this country so valid provider cities/areas never error.
+          const providers = await fetchLiveProviders(country).catch(() => []);
+          const needle = value.toLowerCase();
+          const matched = providers.find((p) =>
+            [p.city, p.area, p.state].some((f) => f && (f.toLowerCase() === needle || f.toLowerCase().includes(needle) || needle.includes(f.toLowerCase())))
+          );
+          if (matched) {
+            const matchedCity = matched.city || matched.area || value;
+            const matchedState = matched.state && matched.state.toLowerCase() !== matchedCity.toLowerCase() ? matched.state : "";
+            save({
+              lat: matched.latitude,
+              lng: matched.longitude,
+              city: matchedCity,
+              state: matchedState,
+              countryCode: country,
+            });
+            return true;
+          }
           setError("We couldn't find that place.");
           return false;
         }
         const resolvedCountry = isCountryCode(place.countryCode) ? place.countryCode : country;
+        const resolvedCity = place.city || (place.state ? "" : value);
+        const resolvedState = place.state && place.state.toLowerCase() !== resolvedCity.toLowerCase() ? place.state : "";
         save({
           lat: place.lat,
           lng: place.lng,
-          city: place.city || value,
-          state: place.state ?? "",
+          city: resolvedCity || resolvedState || value,
+          state: resolvedCity ? resolvedState : "",
           pincode: place.pincode || undefined,
           countryCode: userCountry ?? resolvedCountry,
         });

@@ -86,13 +86,18 @@ export async function verifyProviderOtp(mobileNumber: string, otp: string, count
 const CATALOG_TTL_MS = 5 * 60_000;
 const catalogCache = new Map<string, { at: number; promise: Promise<CatalogService[]> }>();
 
-/** Services for a country (the default country when none is given). */
-export function fetchCatalogServices(country?: CountryCode): Promise<CatalogService[]> {
-  const key = country ?? "";
+/** Services for a country (the default country when none is given). When `onlyWithProviders` is true, returns only services with approved providers. */
+export function fetchCatalogServices(country?: CountryCode, options?: { onlyWithProviders?: boolean }): Promise<CatalogService[]> {
+  const onlyWithProviders = Boolean(options?.onlyWithProviders);
+  const key = `${country ?? ""}:${onlyWithProviders ? "1" : "0"}`;
   const cached = catalogCache.get(key);
   if (cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached.promise;
+  const params = new URLSearchParams();
+  if (country) params.set("country", country);
+  if (onlyWithProviders) params.set("onlyWithProviders", "1");
+  const qs = params.toString() ? `?${params.toString()}` : "";
   const promise = (async () => {
-    const response = await fetch(country ? `/api/services?country=${country}` : "/api/services");
+    const response = await fetch(`/api/services${qs}`);
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.success) {
       throw new ApiError(data?.message || "Couldn't load services", response.status, data);

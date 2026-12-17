@@ -340,13 +340,9 @@ function ProvidersContent() {
 const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([]);
   useEffect(() => {
     let cancelled = false;
-    fetchCatalogServices(country)
+    fetchCatalogServices(country, { onlyWithProviders: true })
       .then((services) => {
         if (cancelled) return;
-        if (services.length === 0) {
-          setCategories(getCategories());
-          return;
-        }
         setCategories(
           services.map((svc) => ({
             id: svc.key,
@@ -359,7 +355,7 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
         );
       })
       .catch(() => {
-        if (!cancelled) setCategories(getCategories());
+        if (!cancelled) setCategories([]);
       });
     return () => {
       cancelled = true;

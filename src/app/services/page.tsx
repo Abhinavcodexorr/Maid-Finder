@@ -88,14 +88,9 @@ export default function ServicesPage() {
   const [catalogExtras, setCatalogExtras] = useState<Record<string, { imageUrl?: string; subCategories: string[] }>>({});
   useEffect(() => {
     let cancelled = false;
-    fetchCatalogServices(country)
+    fetchCatalogServices(country, { onlyWithProviders: true })
       .then((services) => {
         if (cancelled) return;
-        if (services.length === 0) {
-          setCategories(getCategories());
-          setLoaded(true);
-          return;
-        }
         setLoaded(true);
         setCategories(
           services.map((svc) => ({
@@ -111,7 +106,7 @@ export default function ServicesPage() {
       })
       .catch(() => {
         if (cancelled) return;
-        setCategories(getCategories());
+        setCategories([]);
         setLoaded(true);
       });
     return () => {
@@ -192,16 +187,24 @@ export default function ServicesPage() {
               <Icon name="search" className="h-7 w-7" />
             </div>
             <h3 className="font-display text-lg font-bold" style={{ color: "var(--ink)" }}>
-              No services match &ldquo;{searchQuery}&rdquo;
+              {searchQuery.trim()
+                ? <>No services match &ldquo;{searchQuery}&rdquo;</>
+                : `No services available in ${countryCfg.name} yet`}
             </h3>
-            <p className="text-xs text-[var(--muted)] mt-1">Try searching for cleaning, cooking, plumbing, or driver.</p>
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="btn btn-primary btn-sm mt-4 text-xs"
-            >
-              Reset Search
-            </button>
+            <p className="text-xs text-[var(--muted)] mt-1">
+              {searchQuery.trim()
+                ? "Try searching for another service."
+                : "Services appear here as soon as verified professionals register for them in your country."}
+            </p>
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="btn btn-primary btn-sm mt-4 text-xs"
+              >
+                Reset Search
+              </button>
+            )}
           </div>
         ) : (
           <ScrollStagger className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

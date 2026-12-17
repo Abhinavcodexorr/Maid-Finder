@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocation } from "@/context/LocationContext";
 import { COUNTRIES } from "@/lib/countries";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Icon } from "@/components/ui/icon";
 import {
@@ -85,7 +85,7 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchCatalogServices(country)
+    fetchCatalogServices(country, { onlyWithProviders: true })
       .then((list) => { if (!cancelled) setCatalog(list); })
       .catch(() => { if (!cancelled) setCatalog([]); });
     fetchLiveProviders(country)
@@ -96,6 +96,19 @@ export default function HomePage() {
       .catch(() => { if (!cancelled) setPlans([]); });
     return () => { cancelled = true; };
   }, [country]);
+
+  const registeredLocations = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const p of liveProviders) {
+      for (const raw of [p.city, p.area, p.state]) {
+        const clean = raw?.trim();
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) seen.set(key, clean);
+      }
+    }
+    return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+  }, [liveProviders]);
 
   const marqueeWords = (catalog ?? []).map((svc) => svc.name);
 
@@ -160,6 +173,7 @@ export default function HomePage() {
                   </label>
                   <input
                     id="heroLocation"
+                    list="home-registered-locations"
                     className="w-full bg-transparent text-sm font-semibold outline-none placeholder:font-medium"
                     style={{ color: "var(--ink)" }}
                     placeholder={`Anywhere in ${countryCfg.name} (${countryCfg.examplePlace})`}
@@ -167,6 +181,13 @@ export default function HomePage() {
                     onChange={(e) => setLocationQuery(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && onSearch()}
                   />
+                  {registeredLocations.length > 0 && (
+                    <datalist id="home-registered-locations">
+                      {registeredLocations.map((loc) => (
+                        <option key={loc} value={loc} />
+                      ))}
+                    </datalist>
+                  )}
                 </div>
                 <button type="button" onClick={onSearch} className="btn btn-primary btn-lg w-full sm:w-auto">
                   <Icon name="search" className="h-4 w-4" />

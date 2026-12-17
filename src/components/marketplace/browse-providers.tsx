@@ -5,14 +5,15 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  getCategories,
   getDistinctAreasFrom,
   getDistinctCitiesFrom,
   getDistinctLanguagesFrom,
   getSkillsForCategory,
   getProvidersFrom,
   fetchLiveProviders,
+  fetchCatalogServices,
 } from "@/lib/services";
+import type { Category } from "@/types/marketplace";
 import { useLocation } from "@/context/LocationContext";
 import { COUNTRIES } from "@/lib/countries";
 import { applyLocation } from "@/lib/geo";
@@ -61,7 +62,28 @@ export function BrowseProviders({
   const searchParams = useSearchParams();
   const { country, location, radiusKm } = useLocation();
   const countryCfg = COUNTRIES[country];
-  const categories = useMemo(() => getCategories(), []);
+  const [categories, setCategories] = useState<Category[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetchCatalogServices(country, { onlyWithProviders: true })
+      .then((services) => {
+        if (cancelled) return;
+        setCategories(
+          services.map((svc) => ({
+            id: svc.key,
+            slug: svc.key.replace(/^cat-/, ""),
+            name: svc.name,
+            icon: "briefcase",
+            shortDescription: "",
+            skills: [],
+          }))
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setCategories([]);
+      });
+    return () => { cancelled = true; };
+  }, [country]);
 
   const [filterPending, setFilterPending] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);

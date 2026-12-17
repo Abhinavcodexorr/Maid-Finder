@@ -6,27 +6,68 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "@/context/LocationContext";
 import { COUNTRIES, formatMoney } from "@/lib/countries";
-import { fetchLivePlans, getPaymentHistory } from "@/lib/services";
+import { fetchLivePlans, getCustomerToken, getPaymentHistory } from "@/lib/services";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toaster";
 import type { Plan } from "@/types/marketplace";
+
+interface BackendSubHistoryItem {
+  id: string;
+  planName: string;
+  price: number;
+  status: string;
+  startsAt: string;
+  expiresAt: string;
+  boughtAt?: string;
+  createdAt?: string;
+  source?: string;
+}
 
 export default function DashboardMembershipPage() {
   const { user, isSubscribed, subscription, refresh } = useAuth();
   const { country } = useLocation();
   const countryCfg = COUNTRIES[country];
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [backendHistory, setBackendHistory] = useState<BackendSubHistoryItem[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     fetchLivePlans(country).then((list) => { if (!cancelled) setPlans(list); }).catch(() => {});
+    const token = getCustomerToken();
+    if (token) {
+      fetch("/api/customers/subscription", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      })
+        .then((res) => res.json().catch(() => null))
+        .then((body: { success?: boolean; data?: { history?: BackendSubHistoryItem[] } } | null) => {
+          if (!cancelled && body?.success && Array.isArray(body.data?.history)) {
+            setBackendHistory(body.data.history);
+          }
+        })
+        .catch(() => {});
+    }
     return () => { cancelled = true; };
   }, [country]);
 
-  const payments = useMemo(() => {
+  const localPayments = useMemo(() => {
     if (!user) return [];
     return getPaymentHistory(user.id);
   }, [user]);
+
+  const payments = useMemo(() => {
+    if (backendHistory.length > 0) {
+      return backendHistory.map((h) => ({
+        id: h.id,
+        planName: h.planName,
+        createdAt: h.boughtAt || h.createdAt || h.startsAt,
+        amount: h.price,
+        mode: h.source === "admin" ? "Admin" : "Online",
+        status: h.status,
+      }));
+    }
+    return localPayments;
+  }, [backendHistory, localPayments]);
 
   const handleDownloadInvoice = (paymentId: string) => {
     toast({

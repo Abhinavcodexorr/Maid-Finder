@@ -34,9 +34,9 @@ export function ProfessionalsMenu({ active }: { active: boolean }) {
   const loadFor = (targetCountry = country) => {
     if (loadedCountryRef.current === targetCountry) return;
     loadedCountryRef.current = targetCountry;
-    fetchCatalogServices(targetCountry)
+    fetchCatalogServices(targetCountry, { onlyWithProviders: true })
       .then(setServices)
-      .catch(() => {});
+      .catch(() => setServices([]));
     fetchLiveProviders(targetCountry)
       .then(setAll)
       .catch(() => setAll([]));

@@ -17,7 +17,7 @@ export function ServicesMenu({ active }: { active: boolean }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetchCatalogServices(country)
+    fetchCatalogServices(country, { onlyWithProviders: true })
       .then((list) => { if (!cancelled) setServices(list); })
       .catch(() => { if (!cancelled) setServices([]); });
     return () => { cancelled = true; };

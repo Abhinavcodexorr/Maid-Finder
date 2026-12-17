@@ -34,7 +34,7 @@ export default function FindMyMatchPage() {
   const [city, setCity] = useState<string>("");
 
   useEffect(() => {
-    fetchCatalogServices(country).then(setServices).catch(() => setServices([]));
+    fetchCatalogServices(country, { onlyWithProviders: true }).then(setServices).catch(() => setServices([]));
     fetchLiveProviders(country).then(setProviders).catch(() => setProviders([]));
   }, [country]);
 
