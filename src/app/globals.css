@@ -155,6 +155,14 @@ html[data-theme="maroon"] {
   --auth-overlay: linear-gradient(to top, rgba(45, 11, 20, 0.92) 0%, rgba(45, 11, 20, 0.6) 24%, rgba(45, 11, 20, 0) 48%);
 }
 
+html[data-theme="maroon"] .theme-blue-only {
+  display: none !important;
+}
+
+html:not([data-theme="maroon"]) .theme-maroon-only {
+  display: none !important;
+}
+
 /* ================================================================
    TAILWIND THEME
    ================================================================ */
