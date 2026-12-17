@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "@/context/LocationContext";
 import { COUNTRIES, formatMoney } from "@/lib/countries";
 import { fetchLivePlanById, processPayment, recordLiveSubscription } from "@/lib/services";
+import { syncBackendSubscription } from "@/lib/services/subscription";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { toast } from "@/components/ui/toaster";
@@ -83,20 +84,23 @@ function CheckoutContent() {
     }
     setProcessing(true);
     try {
-      // Simulate payment delay
-      await new Promise((r) => setTimeout(r, 1200));
-      const { payment } = processPayment(user.id, plan, "Card", country);
-      // Tell the backend, so the purchase shows in the admin panel.
-      await recordLiveSubscription(plan.id, payment.id);
-      // processPayment writes the new subscription straight to localStorage;
-      // AuthContext's in-memory subscription/isSubscribed only reflect what
-      // it read at mount, so every page reading isSubscribed from useAuth()
-      // (provider cards, detail pages) would keep showing "locked" until a
-      // hard refresh remounted it. Sync it now instead of waiting for that.
+      // Confirm against the backend BEFORE updating local state so deactivated plans
+      // or stale prices can never activate a client-side membership.
+      const paymentRef = `pay-${Date.now()}`;
+      const liveResult = await recordLiveSubscription(plan.id, paymentRef, plan.price);
+      await new Promise((r) => setTimeout(r, 900));
+      processPayment(user.id, plan, "Card", country);
+      if (liveResult.recorded && liveResult.subscription) {
+        syncBackendSubscription(user.id, liveResult.subscription, country);
+      }
       refresh();
       toast({ title: "Payment successful!", variant: "success" });
       router.push(`/checkout/success?redirect=${encodeURIComponent(redirect)}`);
     } catch (err) {
+      // Re-fetch plan state in case it was deactivated or its price was changed.
+      fetchLivePlanById(plan.id, country)
+        .then((latest) => setPlan(latest))
+        .catch(() => {});
       toast({ title: "Payment failed", description: err instanceof Error ? err.message : undefined, variant: "error" });
     } finally {
       setProcessing(false);

@@ -292,7 +292,7 @@ export default function DashboardMembershipPage() {
                       {pmt.planName}
                     </td>
                     <td className="py-3" style={{ color: "var(--muted)" }}>
-                      {new Date(pmt.createdAt).toLocaleDateString("en-IN", {
+                      {new Date(pmt.createdAt).toLocaleDateString(countryCfg.locale, {
                         day: "numeric",
                         month: "short",
                         year: "numeric",

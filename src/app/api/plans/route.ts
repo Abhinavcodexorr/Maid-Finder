@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
       cache: "no-store",
     });
     const data = await upstream.json();
-    return NextResponse.json(cleanBody(data), { status: upstream.status });
+    return NextResponse.json(cleanBody(data), { status: upstream.status, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json(
       { success: false, message: "Could not reach the plans service." },

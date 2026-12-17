@@ -7,6 +7,7 @@
 import type { Plan } from "@/types/marketplace";
 import type { CountryCode } from "@/lib/countries";
 import { getCustomerToken } from "@/lib/services/live-customer-auth";
+import type { BackendActiveSubscription } from "@/lib/services/subscription";
 
 interface ApiPlan {
   id?: string;
@@ -18,6 +19,7 @@ interface ApiPlan {
   durationDays?: number;
   features?: string[];
   isPopular?: boolean;
+  isActive?: boolean;
 }
 
 interface ListResponse {
@@ -43,17 +45,21 @@ function mapApiPlanToPlan(raw: ApiPlan): Plan {
  * Records a purchase on the real backend so it shows up in the admin panel. Call after the payment
  * succeeds. Returns false when the customer isn't signed in to the live backend (nothing to record).
  */
-export async function recordLiveSubscription(planId: string, paymentRef?: string): Promise<boolean> {
+export async function recordLiveSubscription(
+  planId: string,
+  paymentRef?: string,
+  expectedPrice?: number
+): Promise<{ recorded: boolean; subscription?: BackendActiveSubscription | null }> {
   const token = getCustomerToken();
-  if (!token || !planId) return false;
+  if (!token || !planId) return { recorded: false };
   const response = await fetch("/api/customers/subscription", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ planId, paymentRef }),
+    body: JSON.stringify({ planId, paymentRef, ...(expectedPrice !== undefined ? { expectedPrice } : {}) }),
   });
   const res = await response.json().catch(() => null);
   if (!response.ok || !res?.success) throw new Error(res?.message || "Couldn't record your plan. Please contact support.");
-  return true;
+  return { recorded: true, subscription: (res.data as BackendActiveSubscription | undefined) ?? null };
 }
 
 /** Every active membership plan for the chosen country, in the order the admin set, straight from the real backend. */
@@ -62,7 +68,7 @@ export async function fetchLivePlans(country?: CountryCode): Promise<Plan[]> {
   const response = await fetch(url, { cache: "no-store" });
   const res: ListResponse = await response.json();
   if (!res.success) throw new Error("Could not load membership plans.");
-  return (res.data || []).map(mapApiPlanToPlan);
+  return (res.data || []).filter((p) => p.isActive !== false).map(mapApiPlanToPlan);
 }
 
 export async function fetchLivePlanById(id: string, country?: CountryCode): Promise<Plan | null> {
