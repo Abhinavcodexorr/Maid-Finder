@@ -6,16 +6,19 @@
 
 import { ApiError } from "@/lib/api-client";
 import { readJson, writeJson, removeKey, STORAGE_KEYS } from "@/lib/services/storage";
-import type { CountryCode } from "@/lib/countries";
+import { isCountryCode, type CountryCode } from "@/lib/countries";
+import { syncBackendSubscription, type BackendActiveSubscription } from "@/lib/services/subscription";
 import type { PublicUser } from "@/lib/services/auth";
 
 interface ApiCustomer {
-  id: string;
+  id?: string;
+  _id?: string;
   email: string;
   name?: string;
   phone?: string;
   emirate?: string;
   address?: string;
+  country?: string;
 }
 
 interface AuthResponse {
@@ -27,18 +30,38 @@ interface AuthResponse {
 
 function mapApiCustomerToPublicUser(raw: ApiCustomer): PublicUser {
   const [firstName, ...rest] = (raw.name || "Customer").trim().split(/\s+/);
+  const rawCountry = raw.country?.toUpperCase();
   return {
-    id: raw.id,
+    id: String(raw.id || raw._id || ""),
     firstName: firstName || "Customer",
     lastName: rest.join(" "),
     email: raw.email,
     phone: raw.phone || "",
+    country: isCountryCode(rawCountry) ? rawCountry : undefined,
     role: "user",
     lookingFor: [],
     preferredArea: raw.emirate || raw.address || undefined,
     onboardingDismissed: false,
     createdAt: new Date().toISOString(),
   };
+}
+
+async function syncCustomerSubscription(userId: string, token: string, userCountry?: CountryCode): Promise<void> {
+  try {
+    const response = await fetch("/api/customers/subscription", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!response.ok) return;
+    const body = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      data?: { activePlan?: BackendActiveSubscription | null };
+    } | null;
+    if (!body?.success) return;
+    syncBackendSubscription(userId, body.data?.activePlan ?? null, userCountry);
+  } catch {
+    // Best-effort sync; keep existing state on transient errors.
+  }
 }
 
 async function postJson(path: string, body: unknown): Promise<AuthResponse> {
@@ -78,7 +101,9 @@ export async function registerCustomer(input: LiveSignupInput): Promise<PublicUs
     password: input.password,
     ...(input.country && { country: input.country }),
   });
-  return persist(result);
+  const user = persist(result);
+  syncBackendSubscription(user.id, null, user.country);
+  return user;
 }
 
 /** Saves the customer's location and interests on the real backend (shown in the admin panel). Best effort. */
@@ -102,7 +127,9 @@ export async function loginCustomer(email: string, password: string): Promise<Pu
     email: email.trim().toLowerCase(),
     password,
   });
-  return persist(result);
+  const user = persist(result);
+  await syncCustomerSubscription(user.id, result.token, user.country);
+  return user;
 }
 
 export function getCurrentCustomer(): PublicUser | null {
@@ -119,16 +146,8 @@ export function logoutCustomer(): void {
 }
 
 /**
- * Checks the stored session against the real backend (GET /api/v1/user/me).
- * Returns false — and clears the stale session — only on an explicit 401
- * (invalid/expired token, or the account was deleted/deactivated: the
- * backend returns 401 for all of these). Anything else — a network
- * failure, a 404/502 from a backend route that isn't deployed yet, a
- * transient 500 — is treated as "can't tell", not as a reason to log
- * someone out: that distinction also matters structurally, since the
- * caller reacts to `false` by refreshing user state, and a route that's
- * simply unreachable would never stop returning `false`, so treating it
- * the same as a real 401 would retry forever instead of giving up once.
+ * Checks the stored session against the real backend (GET /api/v1/user/me) and syncs the
+ * user's root country and active country-specific subscription.
  */
 export async function verifyCustomerSession(): Promise<boolean> {
   const token = getCustomerToken();
@@ -141,6 +160,21 @@ export async function verifyCustomerSession(): Promise<boolean> {
     if (response.status === 401) {
       logoutCustomer();
       return false;
+    }
+    if (response.ok) {
+      const body = (await response.json().catch(() => null)) as { success?: boolean; user?: ApiCustomer } | null;
+      if (body?.success && body.user) {
+        const current = getCurrentCustomer();
+        const fresh = mapApiCustomerToPublicUser(body.user);
+        const merged: PublicUser = {
+          ...(current ?? fresh),
+          ...fresh,
+          id: fresh.id || current?.id || "",
+          country: fresh.country ?? current?.country,
+        };
+        writeJson(STORAGE_KEYS.customerUser, merged);
+        if (merged.id) await syncCustomerSubscription(merged.id, token, merged.country);
+      }
     }
     return true;
   } catch {

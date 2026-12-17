@@ -113,6 +113,7 @@ export interface Subscription {
   userId: string;
   planId: string;
   planName: string;
+  country?: CountryCode;
   startDate: string;
   endDate: string;
 }
@@ -123,6 +124,7 @@ export interface MockUser {
   lastName: string;
   email: string;
   phone: string;
+  country?: CountryCode;
   password: string;
   role: "user" | "admin";
   lookingFor: string[];

@@ -70,10 +70,12 @@ export function BrowseProviders({
   const [liveProviders, setLiveProviders] = useState<Provider[] | null>(null);
   const [loadedCountry, setLoadedCountry] = useState<string | null>(null);
   const loading = loadedCountry !== country || filterPending;
-  const nearbyProviders = useMemo(() => applyLocation(liveProviders ?? [], location, radiusKm), [liveProviders, location, radiusKm]);
-  const areas = useMemo(() => getDistinctAreasFrom(liveProviders ?? []), [liveProviders]);
-  const cities = useMemo(() => getDistinctCitiesFrom(liveProviders ?? []), [liveProviders]);
-  const languages = useMemo(() => getDistinctLanguagesFrom(liveProviders ?? []), [liveProviders]);
+  const activeProviders = useMemo(() => (loadedCountry === country ? liveProviders ?? [] : []), [loadedCountry, country, liveProviders]);
+  const nearbyProviders = useMemo(() => applyLocation(activeProviders, location, radiusKm), [activeProviders, location, radiusKm]);
+  const sortOptions = location ? [{ id: "nearest" as const, label: "Nearest First" }, ...SORT_OPTIONS] : SORT_OPTIONS;
+  const areas = useMemo(() => getDistinctAreasFrom(activeProviders), [activeProviders]);
+  const cities = useMemo(() => getDistinctCitiesFrom(activeProviders), [activeProviders]);
+  const languages = useMemo(() => getDistinctLanguagesFrom(activeProviders), [activeProviders]);
   useEffect(() => {
     let cancelled = false;
     fetchLiveProviders(country)
@@ -91,7 +93,7 @@ export function BrowseProviders({
   const selectedLanguages = csv(searchParams.get("languages"));
   const selectedSkills = csv(searchParams.get("skills"));
   const verifiedOnly = searchParams.get("verified") === "1";
-  const sort = (searchParams.get("sort") as ProviderFilters["sort"]) ?? "rating";
+  const sort = (searchParams.get("sort") as ProviderFilters["sort"]) ?? (location ? "nearest" : "rating");
   const page = Number(searchParams.get("page") ?? "1");
   const q = searchParams.get("q") ?? "";
 
@@ -435,7 +437,7 @@ export function BrowseProviders({
             value={sort}
             onChange={(e) => updateParams({ sort: e.target.value })}
           >
-            {SORT_OPTIONS.map((o) => (
+            {sortOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 Sort: {o.label}
               </option>
@@ -502,7 +504,7 @@ export function BrowseProviders({
                   value={sort}
                   onChange={(e) => updateParams({ sort: e.target.value })}
                 >
-                  {SORT_OPTIONS.map((o) => (
+                  {sortOptions.map((o) => (
                     <option key={o.id} value={o.id}>
                       Sort: {o.label}
                     </option>

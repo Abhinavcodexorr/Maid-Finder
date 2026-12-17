@@ -5,8 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
-import { useLocation } from "@/context/LocationContext";
-import { COUNTRIES, COUNTRY_LIST, type CountryCode } from "@/lib/countries";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
@@ -43,33 +41,23 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isSubscribed, logout } = useAuth();
-  const { country, setCountry } = useLocation();
-  const activeCountry = COUNTRIES[country];
   const [menuPath, setMenuPath] = useState<string | null>(null);
-  const [countryMenuPath, setCountryMenuPath] = useState<string | null>(null);
   const [mobilePath, setMobilePath] = useState<string | null>(null);
   const menuOpen = menuPath === pathname;
-  const countryMenuOpen = countryMenuPath === pathname;
   const mobileOpen = mobilePath === pathname;
   const setMenuOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     const val = typeof next === "function" ? next(menuOpen) : next;
     setMenuPath(val ? pathname : null);
-  };
-  const setCountryMenuOpen = (next: boolean | ((prev: boolean) => boolean)) => {
-    const val = typeof next === "function" ? next(countryMenuOpen) : next;
-    setCountryMenuPath(val ? pathname : null);
   };
   const setMobileOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     const val = typeof next === "function" ? next(mobileOpen) : next;
     setMobilePath(val ? pathname : null);
   };
   const menuRef = useRef<HTMLDivElement>(null);
-  const countryMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuPath(null);
-      if (countryMenuRef.current && !countryMenuRef.current.contains(e.target as Node)) setCountryMenuPath(null);
     };
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
@@ -142,71 +130,6 @@ export function Navbar() {
 
           {/* Right Section */}
           <div className="flex items-center gap-2">
-            {/* Country switcher */}
-            <div className="relative" ref={countryMenuRef}>
-              <button
-                type="button"
-                onClick={() => setCountryMenuOpen((o) => !o)}
-                aria-haspopup="listbox"
-                aria-expanded={countryMenuOpen}
-                aria-label={`Country: ${activeCountry.name}`}
-                className="flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--line-light)] sm:text-[13px]"
-                style={{ borderColor: "var(--line)", color: "var(--ink)" }}
-              >
-                <span className="text-base leading-none">{activeCountry.flag}</span>
-                <span className="hidden sm:inline">{activeCountry.name}</span>
-                <Icon
-                  name="chevron-down"
-                  className="h-3.5 w-3.5 transition-transform"
-                  style={{
-                    color: "var(--muted)",
-                    transform: countryMenuOpen ? "rotate(180deg)" : "rotate(0deg)",
-                  }}
-                />
-              </button>
-              <AnimatePresence>
-                {countryMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                    role="listbox"
-                    className="absolute right-0 mt-2 w-48 overflow-hidden rounded-2xl border bg-white p-1.5 shadow-xl"
-                    style={{ borderColor: "var(--line)" }}
-                  >
-                    <p className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--muted)" }}>
-                      Select country
-                    </p>
-                    {COUNTRY_LIST.map((c) => {
-                      const on = c.code === country;
-                      return (
-                        <button
-                          key={c.code}
-                          type="button"
-                          role="option"
-                          aria-selected={on}
-                          onClick={() => {
-                            setCountry(c.code as CountryCode);
-                            setCountryMenuOpen(false);
-                          }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold transition-colors hover:bg-[var(--line-light)]"
-                          style={{
-                            background: on ? "var(--primary-soft)" : undefined,
-                            color: on ? "var(--primary-dark)" : "var(--ink)",
-                          }}
-                        >
-                          <span className="text-base leading-none">{c.flag}</span>
-                          <span className="flex-1">{c.name}</span>
-                          {on && <Icon name="check" className="h-3.5 w-3.5" style={{ color: "var(--primary)" }} />}
-                        </button>
-                      );
-                    })}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
             {/* Subscription badge */}
             {isSubscribed && (
               <span className="pill pill-success hidden sm:inline-flex">
@@ -399,31 +322,6 @@ export function Navbar() {
                   </>
                 )}
               </nav>
-
-              <div className="border-b px-5 py-3" style={{ borderColor: "var(--line)" }}>
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--muted)" }}>Country</p>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {COUNTRY_LIST.map((c) => {
-                    const on = c.code === country;
-                    return (
-                      <button
-                        key={c.code}
-                        type="button"
-                        onClick={() => setCountry(c.code as CountryCode)}
-                        className="flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-semibold transition-colors"
-                        style={{
-                          borderColor: on ? "var(--primary)" : "var(--line)",
-                          background: on ? "var(--primary-soft)" : "white",
-                          color: on ? "var(--primary-dark)" : "var(--ink)",
-                        }}
-                      >
-                        <span>{c.flag}</span>
-                        <span>{c.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
 
               <div className="border-t p-4" style={{ borderColor: "var(--line)" }}>
                 {user ? (

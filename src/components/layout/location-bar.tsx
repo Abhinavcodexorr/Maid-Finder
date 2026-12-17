@@ -7,13 +7,14 @@ import { useLocation } from "@/context/LocationContext";
 import { COUNTRIES } from "@/lib/countries";
 import { RADIUS_OPTIONS } from "@/lib/geo";
 
-/** Only pages that list or search professionals get the bar; everywhere else it would be noise. */
-const SHOWN_PREFIXES = ["/providers", "/services", "/city", "/find-my-match"];
+/** Public pages that use location/country context; auth/registration routes stay clean. */
+const SKIP_PREFIXES = ["/login", "/signup", "/forgot-password", "/register-provider", "/checkout"];
+const LISTING_PREFIXES = ["/providers", "/services", "/city", "/find-my-match"];
 
 /**
- * Sits under the navbar on public pages. Until the visitor picks a place it
- * asks for one (device location or pincode); afterwards it shows the place
- * and the search radius, with a way to change either.
+ * Sits under the navbar on public pages. Asks for location permission first
+ * on the visitor's initial visit; once allowed (or searched), displays the
+ * active place and radius filter so users can narrow or widen their search.
  */
 export function LocationBar() {
   const pathname = usePathname();
@@ -23,20 +24,20 @@ export function LocationBar() {
   const [editing, setEditing] = useState(false);
   const [place, setPlace] = useState("");
 
-  const onListing = pathname === "/" || SHOWN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isSkipped = SKIP_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const onListing = pathname === "/" || LISTING_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
-  // First visit: raise the browser's own "Allow location access" popup. If it is blocked or
-  // ignored we do not ask again on our own.
+  // Ask location permission first when the visitor lands on the site (unless already saved or dismissed).
   const asked = useRef(false);
   useEffect(() => {
-    if (!ready || !onListing || location || promptDismissed || asked.current) return;
+    if (!ready || isSkipped || location || promptDismissed || asked.current) return;
     asked.current = true;
     detectFromDevice().then((ok) => {
       if (!ok) dismissPrompt();
     });
-  }, [ready, onListing, location, promptDismissed, detectFromDevice, dismissPrompt]);
+  }, [ready, isSkipped, location, promptDismissed, detectFromDevice, dismissPrompt]);
 
-  if (!ready || !onListing) return null;
+  if (!ready || isSkipped || !onListing) return null;
 
   const showForm = editing;
 
@@ -51,8 +52,27 @@ export function LocationBar() {
     if (await detectFromDevice()) setEditing(false);
   };
 
-  // No saved place: the browser's own permission popup (raised above) is the only prompt — nothing is drawn.
-  if (!location && !showForm) return null;
+  // On /providers, always keep a compact bar available so the user can allow location or change radius anytime.
+  if (!location && !showForm) {
+    if (!pathname.startsWith("/providers") && !pathname.startsWith("/services")) return null;
+    return (
+      <div className="border-b" style={{ background: "var(--surface)", borderColor: "var(--line)" }}>
+        <div className="container-page flex flex-wrap items-center gap-x-3 gap-y-2 py-2 text-xs sm:text-sm">
+          <span className="flex items-center gap-1.5 font-medium" style={{ color: "var(--muted)" }}>
+            <Icon name="map-pin" className="h-4 w-4 shrink-0" style={{ color: "var(--primary)" }} />
+            Showing professionals across {cfg.name}
+          </span>
+          <button type="button" onClick={useDevice} disabled={busy} className="font-semibold" style={{ color: "var(--primary)" }}>
+            {busy ? "Locating…" : "Use my location"}
+          </button>
+          <button type="button" onClick={() => setEditing(true)} className="font-semibold" style={{ color: "var(--muted)" }}>
+            Enter city
+          </button>
+          {error && <span className="text-xs" style={{ color: "var(--error)" }}>{error}</span>}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="border-b" style={{ background: showForm ? "var(--primary-soft)" : "var(--surface)", borderColor: "var(--line)" }}>
@@ -63,7 +83,7 @@ export function LocationBar() {
             "See professionals near you"
           ) : (
             <>
-              Near <span style={{ color: "var(--primary)" }}>{[location?.city, location?.state].filter(Boolean).join(", ") || "you"}</span>
+              Near <span style={{ color: "var(--primary)" }}>{[location?.city, location?.state].filter(Boolean).join(", ") || cfg.name}</span>
             </>
           )}
         </span>

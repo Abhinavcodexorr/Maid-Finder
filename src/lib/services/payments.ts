@@ -2,6 +2,7 @@
 
 import { readJson, writeJson, STORAGE_KEYS } from "@/lib/services/storage";
 import { activatePlan } from "@/lib/services/subscription";
+import type { CountryCode } from "@/lib/countries";
 import type { Payment, PaymentMode, Plan, Subscription } from "@/types/marketplace";
 
 function getAll(): Payment[] {
@@ -27,6 +28,7 @@ export function mockPay(params: {
   userId: string;
   plan: Plan;
   mode: PaymentMode;
+  country?: CountryCode;
   forceFail?: boolean;
 }): { payment: Payment; subscription: Subscription | null } {
   const { plan } = params;
@@ -49,14 +51,15 @@ export function mockPay(params: {
     return { payment, subscription: null };
   }
 
-  const subscription = activatePlan(params.userId, plan);
+  const subscription = activatePlan(params.userId, plan, params.country);
   return { payment, subscription };
 }
 
 export function processPayment(
   userId: string,
   plan: Plan,
-  mode: PaymentMode = "Card"
+  mode: PaymentMode = "Card",
+  country?: CountryCode
 ): { payment: Payment; subscription: Subscription | null } {
-  return mockPay({ userId, plan, mode });
+  return mockPay({ userId, plan, mode, country });
 }

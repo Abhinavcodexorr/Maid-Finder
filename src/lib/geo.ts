@@ -29,11 +29,22 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
 
 const sameText = (a?: string, b?: string) => Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
 
+function matchesPlace(provider: Provider, location: UserLocation): boolean {
+  const targets = [location.city, location.state]
+    .map((s) => s?.trim().toLowerCase())
+    .filter((s): s is string => Boolean(s));
+  if (targets.length === 0) return false;
+  const fields = [provider.city, provider.area, provider.state]
+    .map((s) => s?.trim().toLowerCase())
+    .filter((s): s is string => Boolean(s));
+  return fields.some((f) => targets.some((t) => sameText(f, t) || f.includes(t) || t.includes(f)));
+}
+
 /**
  * Adds `distanceKm` to every provider that has coordinates, and — when a
  * radius is given — keeps only providers inside it. A provider with no
  * stored coordinates (older registrations) can't be measured, so it stays
- * if it is in the visitor's city, and is dropped otherwise.
+ * if its city/area/state matches the visitor's location, and is dropped otherwise.
  */
 export function applyLocation(providers: Provider[], location: UserLocation | null, radiusKm: number | null): Provider[] {
   if (!location) return providers;
@@ -43,9 +54,9 @@ export function applyLocation(providers: Provider[], location: UserLocation | nu
     return { ...p, distanceKm: haversineKm(location.lat, location.lng, p.latitude, p.longitude) };
   });
 
-  // Same-city providers without coordinates still need a rank, so they count as "in the city" (distance 0).
+  // Same-city/area providers without coordinates still need a rank, so they count as "in the city" (distance 0).
   const ranked = measured.map((p) =>
-    p.distanceKm === undefined && sameText(p.city, location.city) ? { ...p, distanceKm: 0 } : p
+    p.distanceKm === undefined && matchesPlace(p, location) ? { ...p, distanceKm: 0 } : p
   );
 
   if (radiusKm === null) return ranked;

@@ -366,30 +366,32 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
     };
   }, [country]);
 
-  const [loading, setLoading] = useState(true);
   const [mobileFilters, setMobileFilters] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const [liveProviders, setLiveProviders] = useState<Provider[] | null>(null);
+  const [liveState, setLiveState] = useState<{ country: string; list: Provider[] } | null>(null);
+  const [filterPending, setFilterPending] = useState(false);
+  const activeProviders = useMemo(
+    () => (liveState?.country === country ? liveState.list : []),
+    [liveState, country]
+  );
   // Distances (and the radius cut-off) are worked out once here, so filters, sorting and paging all see them.
-  const nearbyProviders = useMemo(() => applyLocation(liveProviders ?? [], location, radiusKm), [liveProviders, location, radiusKm]);
+  const nearbyProviders = useMemo(() => applyLocation(activeProviders, location, radiusKm), [activeProviders, location, radiusKm]);
   const sortOptions = location ? [{ id: "nearest" as const, label: "Nearest First" }, ...SORT_OPTIONS] : SORT_OPTIONS;
-  const areas = useMemo(() => getDistinctAreasFrom(liveProviders ?? []), [liveProviders]);
-  const cities = useMemo(() => getDistinctCitiesFrom(liveProviders ?? []), [liveProviders]);
-  const languages = useMemo(() => getDistinctLanguagesFrom(liveProviders ?? []), [liveProviders]);
+  const areas = useMemo(() => getDistinctAreasFrom(activeProviders), [activeProviders]);
+  const cities = useMemo(() => getDistinctCitiesFrom(activeProviders), [activeProviders]);
+  const languages = useMemo(() => getDistinctLanguagesFrom(activeProviders), [activeProviders]);
+  const loading = liveState?.country !== country || filterPending;
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    // Show the last list straight away, then swap in the fresh one when it arrives.
-    const snapshot = getProvidersSnapshot(country);
-    if (snapshot) {
-      setLiveProviders(snapshot);
-      setLoading(false);
-    }
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      const snapshot = getProvidersSnapshot(country);
+      if (snapshot) setLiveState((prev) => (prev?.country === country ? prev : { country, list: snapshot }));
+    });
     fetchLiveProviders(country)
-      .then((list) => { if (!cancelled) setLiveProviders(list); })
-      .catch(() => { if (!cancelled) setLiveProviders([]); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+      .then((list) => { if (!cancelled) setLiveState({ country, list }); })
+      .catch(() => { if (!cancelled) setLiveState({ country, list: [] }); });
     return () => { cancelled = true; };
   }, [country]);
 
@@ -442,12 +444,12 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
 
   // Suggested candidates in case of 0 results
   const suggested = useMemo(() => {
-    if (result.total > 0 || !liveProviders) return [];
-    return getProvidersFrom(liveProviders, { pageSize: 6, sort: "rating" }).items;
-  }, [result.total, liveProviders]);
+    if (result.total > 0 || activeProviders.length === 0) return [];
+    return getProvidersFrom(activeProviders, { pageSize: 6, sort: "rating" }).items;
+  }, [result.total, activeProviders]);
 
   const updateParams = (patch: Record<string, string | null>) => {
-    setLoading(true);
+    setFilterPending(true);
     const params = new URLSearchParams(searchParams.toString());
     Object.entries(patch).forEach(([k, v]) => {
       if (v === null || v === "") params.delete(k);
@@ -455,7 +457,7 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
     });
     if (!("page" in patch)) params.delete("page");
     router.push(`${pathname}?${params.toString()}`);
-    setTimeout(() => setLoading(false), 260);
+    setTimeout(() => setFilterPending(false), 260);
   };
 
   const toggleCsv = (key: string, val: string, curr: string[]) => {

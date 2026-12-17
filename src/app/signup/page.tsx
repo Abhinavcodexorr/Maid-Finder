@@ -247,7 +247,7 @@ function SignupContent() {
                     style={{ borderColor: "var(--line)", color: "var(--ink)" }}
                   >
                     {COUNTRY_LIST.map((c) => (
-                      <option key={c.code} value={c.code}>{c.flag} {c.dialCode}</option>
+                      <option key={c.code} value={c.code}>{c.flag} {c.name} ({c.dialCode})</option>
                     ))}
                   </select>
                   <input

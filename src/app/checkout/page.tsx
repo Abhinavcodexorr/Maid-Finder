@@ -85,7 +85,7 @@ function CheckoutContent() {
     try {
       // Simulate payment delay
       await new Promise((r) => setTimeout(r, 1200));
-      const { payment } = processPayment(user.id, plan, "Card");
+      const { payment } = processPayment(user.id, plan, "Card", country);
       // Tell the backend, so the purchase shows in the admin panel.
       await recordLiveSubscription(plan.id, payment.id);
       // processPayment writes the new subscription straight to localStorage;

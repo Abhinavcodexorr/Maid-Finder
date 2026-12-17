@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(() => {
     const current = getCurrentCustomer();
     setUser(current);
-    setSubscription(current ? getActiveSubscription(current.id) : null);
+    setSubscription(current ? getActiveSubscription(current.id, current.country) : null);
   }, []);
 
   useEffect(() => {
@@ -72,10 +72,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     verifiedUserIdRef.current = user.id;
     let cancelled = false;
     verifyCustomerSession().then((valid) => {
-      if (cancelled || valid) return;
-      clearFavouritesCache();
+      if (cancelled) return;
+      if (!valid) {
+        clearFavouritesCache();
+        refresh();
+        router.push("/");
+        return;
+      }
       refresh();
-      router.push("/");
     });
     return () => { cancelled = true; };
   }, [user, refresh, router]);
@@ -112,8 +116,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       loading,
       subscription,
-      isSubscribed: checkSubscribed(user?.id),
-      daysRemaining: user ? getDaysRemaining(user.id) : 0,
+      isSubscribed: checkSubscribed(user?.id, user?.country),
+      daysRemaining: user ? getDaysRemaining(user.id, user.country) : 0,
       refresh,
       login,
       signup,
