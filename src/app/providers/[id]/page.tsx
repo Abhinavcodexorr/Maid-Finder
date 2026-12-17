@@ -288,13 +288,13 @@ export default function ProviderProfilePage({ params }: { params: Promise<{ id: 
 
           {isSubscribed ? (
             <div className="rounded-3xl p-6 text-white shadow-lg" style={{ background: "var(--gradient-dark)" }}>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#93b4ff]">Membership active</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: "var(--primary-tint)" }}>Membership active</p>
               <p className="mt-2 font-display text-xl font-bold">Contact {provider.firstName} directly</p>
               <p className="mt-1.5 text-sm leading-relaxed text-white/70">Your membership unlocks phone and WhatsApp for every professional on Help Zone.</p>
             </div>
           ) : (
             <div className="rounded-3xl p-6 text-white shadow-lg" style={{ background: "var(--gradient-dark)" }}>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#93b4ff]">Unlock contact details</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: "var(--primary-tint)" }}>Unlock contact details</p>
               <p className="mt-2 font-display text-xl font-bold">Talk to {provider.firstName} directly</p>
               <p className="mt-1.5 text-sm leading-relaxed text-white/70">
                 Get phone and WhatsApp numbers for every professional on Help Zone — one membership, no commission.

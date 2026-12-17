@@ -622,7 +622,7 @@ const [categories, setCategories] = useState<ReturnType<typeof getCategories>>([
     <div className="min-h-screen bg-[var(--surface-muted)] pb-16">
       {/* Hero Header with Search Bar */}
       <section className="relative overflow-hidden border-b pb-10 pt-10 sm:pt-14" style={{ borderColor: "var(--line)", background: "var(--gradient-hero)" }}>
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full opacity-60 blur-3xl" style={{ background: "radial-gradient(circle, rgba(59,130,246,0.30), transparent 70%)" }} />
+        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full opacity-60 blur-3xl" style={{ background: "radial-gradient(circle, var(--primary-glow), transparent 70%)" }} />
         <div className="container-page relative space-y-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">

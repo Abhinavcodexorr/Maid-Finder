@@ -119,7 +119,7 @@ export function ProfileShowcase({ providers }: { providers: Provider[] }) {
         >
           {/* Soft stage behind the phone */}
           <div aria-hidden className="absolute inset-x-2 inset-y-0 rounded-[3rem]" style={{ background: "linear-gradient(160deg, var(--primary-soft), #fff 70%)" }} />
-          <div aria-hidden className="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(59,130,246,0.35), transparent 70%)" }} />
+          <div aria-hidden className="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" style={{ background: "radial-gradient(circle, var(--primary-glow), transparent 70%)" }} />
           <SideCard image={leftImage} side="left" />
           <SideCard image={rightImage} side="right" />
 

@@ -34,11 +34,11 @@ export function AnnouncementBar() {
             transition={{ duration: 0.25 }}
             className="flex min-w-0 items-center gap-3 text-[12.5px] font-medium"
           >
-            <Icon name="check" className="hidden h-3.5 w-3.5 shrink-0 sm:block" style={{ color: "#93b4ff" }} />
+            <Icon name="check" className="hidden h-3.5 w-3.5 shrink-0 sm:block" style={{ color: "var(--primary-tint)" }} />
             <span className="truncate text-white/90">{msg.text}</span>
             <Link
               href={msg.href}
-              className="hidden shrink-0 font-semibold underline underline-offset-2 transition-colors hover:text-[#93b4ff] md:inline"
+              className="hidden shrink-0 font-semibold underline underline-offset-2 transition-colors hover:text-[var(--primary-tint)] md:inline"
             >
               {msg.cta}
             </Link>

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
+import { ThemeSwitch } from "@/components/ui/theme-switch";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { ServicesMenu } from "@/components/layout/services-menu";
 import { ProfessionalsMenu } from "@/components/layout/professionals-menu";
@@ -130,7 +131,8 @@ export function Navbar() {
           </div>
 
           {/* Right Section */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
+            <ThemeSwitch />
             {/* Subscription badge */}
             {isSubscribed && (
               <span className="pill pill-success hidden sm:inline-flex">

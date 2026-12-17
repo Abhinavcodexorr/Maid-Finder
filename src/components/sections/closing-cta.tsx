@@ -5,8 +5,8 @@ export function ClosingCta() {
   return (
     <section className="container-page pb-16">
       <div className="relative overflow-hidden rounded-[2rem] px-6 py-12 text-center text-white sm:px-12 sm:py-16" style={{ background: "var(--gradient-dark)" }}>
-        <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, rgba(59,130,246,0.7), transparent 70%)" }} />
-        <p className="relative text-[11px] font-bold uppercase tracking-[0.2em] text-[#93b4ff]">Ready when you are</p>
+        <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, var(--primary-glow-strong), transparent 70%)" }} />
+        <p className="relative text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--primary-tint)" }}>Ready when you are</p>
         <h2 className="font-display relative mx-auto mt-3 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl">
           Find a professional you can trust, today
         </h2>

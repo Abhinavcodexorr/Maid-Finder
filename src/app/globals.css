@@ -66,13 +66,22 @@
   --cat-painter: #7e22ce;
   --cat-painter-soft: #faf5ff;
 
-  /* ---- Gradients ---- */
+  /* ---- Gradients & theme-reactive accents ---- */
   --gradient-primary: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
   --gradient-dark: linear-gradient(160deg, #0d1530 0%, #16224a 100%);
   --gradient-hero: linear-gradient(135deg, #f8f1e6 0%, #f7f3ec 55%, #eef3fc 100%);
   --gradient-locked: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
   --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
   --gradient-warm: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  --primary-tint: #93b4ff;
+  --primary-glow: rgba(59, 130, 246, 0.3);
+  --primary-glow-strong: rgba(59, 130, 246, 0.7);
+  --primary-glow-secondary: rgba(14, 165, 233, 0.22);
+  --primary-shadow: rgba(37, 99, 235, 0.28);
+  --primary-ring: rgba(37, 99, 235, 0.15);
+  --banner-tint-bg: linear-gradient(135deg, rgba(37, 99, 235, 0.06) 0%, rgba(14, 165, 233, 0.08) 100%);
+  --text-gradient: linear-gradient(90deg, var(--primary), #0ea5e9, #6366f1, var(--primary));
+  --auth-overlay: linear-gradient(to top, rgba(13, 21, 48, 0.92) 0%, rgba(13, 21, 48, 0.6) 24%, rgba(13, 21, 48, 0) 48%);
 
   /* ---- Category gradients (avatar-fallback use) ---- */
   --gradient-cat-cook: linear-gradient(135deg, #ea580c 0%, #9a3412 100%);
@@ -110,6 +119,40 @@
   /* ---- Layout ---- */
   --nav-height: 64px;
   --mobile-nav-height: 60px;
+}
+
+/* ================================================================
+   MAID FINDER MAROON THEME OVERRIDE
+   ================================================================ */
+html[data-theme="maroon"] {
+  --primary: #6d1d2e;
+  --primary-hover: #561523;
+  --primary-soft: #fdf2f4;
+  --primary-dark: #48101c;
+
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --accent-soft: #fef3c7;
+  --accent-dark: #78350f;
+
+  --locked: #6d1d2e;
+  --locked-soft: #fdf2f4;
+  --locked-dark: #48101c;
+
+  --gradient-primary: linear-gradient(135deg, #8b263b 0%, #581523 100%);
+  --gradient-dark: linear-gradient(160deg, #2d0b14 0%, #4a1422 100%);
+  --gradient-hero: linear-gradient(135deg, #fbf4ee 0%, #faf7f2 55%, #f9ecef 100%);
+  --gradient-locked: linear-gradient(135deg, #8b263b 0%, #581523 100%);
+
+  --primary-tint: #f4b4c2;
+  --primary-glow: rgba(139, 38, 59, 0.24);
+  --primary-glow-strong: rgba(139, 38, 59, 0.65);
+  --primary-glow-secondary: rgba(180, 83, 9, 0.18);
+  --primary-shadow: rgba(109, 29, 46, 0.28);
+  --primary-ring: rgba(109, 29, 46, 0.16);
+  --banner-tint-bg: linear-gradient(135deg, rgba(109, 29, 46, 0.06) 0%, rgba(180, 83, 9, 0.07) 100%);
+  --text-gradient: linear-gradient(90deg, #6d1d2e, #b45309, #9f1239, #6d1d2e);
+  --auth-overlay: linear-gradient(to top, rgba(45, 11, 20, 0.92) 0%, rgba(45, 11, 20, 0.6) 24%, rgba(45, 11, 20, 0) 48%);
 }
 
 /* ================================================================
@@ -218,7 +261,7 @@ h1, h2, h3, h4, .font-display {
 }
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.06);
-  box-shadow: var(--shadow-md), 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: var(--shadow-md), 0 0 0 3px var(--primary-ring);
   transform: translateY(-1px);
 }
 .btn-primary:active:not(:disabled) { transform: translateY(0); }
@@ -307,7 +350,7 @@ h1, h2, h3, h4, .font-display {
   transform-style: preserve-3d;
 }
 .card-hover:hover {
-  box-shadow: 0 18px 36px -14px rgba(37, 99, 235, 0.28), var(--shadow-md);
+  box-shadow: 0 18px 36px -14px var(--primary-shadow), var(--shadow-md);
   transform: perspective(900px) translateY(-5px) rotateX(2.5deg);
   border-color: color-mix(in srgb, var(--primary) 35%, var(--line));
 }
@@ -564,7 +607,7 @@ input[type="radio"] {
 /* Moving gradient across highlighted headline words */
 @keyframes gradientShift { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 .text-gradient-animated {
-  background: linear-gradient(90deg, var(--primary), #0ea5e9, #6366f1, var(--primary));
+  background: var(--text-gradient);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -575,7 +618,7 @@ input[type="radio"] {
 /* Breathing halo for the featured pricing plan */
 @keyframes glowPulse {
   0%, 100% { box-shadow: var(--shadow-lg), 0 0 0 4px var(--primary-soft); }
-  50% { box-shadow: 0 24px 48px -12px rgba(37, 99, 235, 0.4), 0 0 0 9px var(--primary-soft); }
+  50% { box-shadow: 0 24px 48px -12px var(--primary-shadow), 0 0 0 9px var(--primary-soft); }
 }
 .glow-pulse { animation: glowPulse 3.2s ease-in-out infinite; }
 

@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/footer";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { AuthProvider } from "@/context/AuthContext";
 import { LocationProvider } from "@/context/LocationContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { LocationBar } from "@/components/layout/location-bar";
 import { Toaster } from "@/components/ui/toaster";
 import { CookieBanner } from "@/components/ui/cookie-banner";
@@ -35,20 +36,29 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem('helpzone_theme')==='maroon'){document.documentElement.dataset.theme='maroon';}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className={`${jakarta.variable} antialiased`}>
-        <ScrollProgressBar />
-        <AuthProvider>
-          <LocationProvider>
-            <Navbar />
-            <LocationBar />
-            <main className="min-h-[70vh]">{children}</main>
-            <Footer />
-            <MobileNav />
-            <Toaster />
-            <CookieBanner />
-          </LocationProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <ScrollProgressBar />
+          <AuthProvider>
+            <LocationProvider>
+              <Navbar />
+              <LocationBar />
+              <main className="min-h-[70vh]">{children}</main>
+              <Footer />
+              <MobileNav />
+              <Toaster />
+              <CookieBanner />
+            </LocationProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

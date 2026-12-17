@@ -80,7 +80,7 @@ export default function DashboardOverviewPage() {
                   borderColor: "rgba(16, 185, 129, 0.2)",
                 }
               : {
-                  background: "linear-gradient(135deg, rgba(37, 99, 235, 0.06) 0%, rgba(14, 165, 233, 0.08) 100%)",
+                  background: "var(--banner-tint-bg)",
                   borderColor: "var(--primary-soft)",
                 }
           }

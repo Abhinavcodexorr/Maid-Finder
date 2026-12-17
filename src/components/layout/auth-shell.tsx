@@ -8,8 +8,8 @@ const AUTH_IMAGE = "/images/auth-family.jpg";
 export function AuthShell({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
   return (
     <div className="relative flex min-h-[calc(100vh-108px)] items-center justify-center overflow-hidden px-4 py-8 sm:py-12" style={{ background: "var(--gradient-hero)" }}>
-      <div aria-hidden className="blob-drift pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full opacity-60 blur-3xl" style={{ background: "radial-gradient(circle, rgba(59,130,246,0.35), transparent 70%)" }} />
-      <div aria-hidden className="blob-drift pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full opacity-50 blur-3xl" style={{ background: "radial-gradient(circle, rgba(14,165,233,0.25), transparent 70%)" }} />
+      <div aria-hidden className="blob-drift pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full opacity-60 blur-3xl" style={{ background: "radial-gradient(circle, var(--primary-glow), transparent 70%)" }} />
+      <div aria-hidden className="blob-drift pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full opacity-50 blur-3xl" style={{ background: "radial-gradient(circle, var(--primary-glow-secondary), transparent 70%)" }} />
 
       <div className="relative w-full max-w-[1200px]">
         <div className="grid overflow-hidden rounded-[2rem] border bg-white shadow-2xl lg:grid-cols-[1fr_1fr]" style={{ borderColor: "var(--line)" }}>
@@ -20,14 +20,14 @@ export function AuthShell({ children, footer }: { children: React.ReactNode; foo
             <div
               aria-hidden
               className="absolute inset-0"
-              style={{ background: "linear-gradient(to top, rgba(13,21,48,0.92) 0%, rgba(13,21,48,0.6) 24%, rgba(13,21,48,0) 48%)" }}
+              style={{ background: "var(--auth-overlay)" }}
             />
             <Link href="/" className="absolute left-10 top-10 rounded-2xl bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur">
               <Logo size={28} wordmarkClassName="text-lg" />
             </Link>
             <div className="absolute inset-x-0 bottom-0 p-10 text-white">
-              <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.22em] text-[#93b4ff]">
-                <span className="h-px w-8 bg-[#93b4ff]" /> Help Zone
+              <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.22em]" style={{ color: "var(--primary-tint)" }}>
+                <span className="h-px w-8" style={{ background: "var(--primary-tint)" }} /> Help Zone
               </p>
               <h2 className="font-display mt-3 text-[38px] font-extrabold leading-[1.1]">Find the right professional for your home.</h2>
               <p className="mt-3 max-w-md text-base leading-relaxed text-white/75">

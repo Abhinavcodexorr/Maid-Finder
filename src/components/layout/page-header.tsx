@@ -17,12 +17,12 @@ export function PageHeader({ title, accent, subtitle, eyebrow, children }: PageH
       <div
         aria-hidden
         className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-60 blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(59,130,246,0.30), transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, var(--primary-glow), transparent 70%)" }}
       />
       <div
         aria-hidden
         className="pointer-events-none absolute -bottom-28 -left-20 h-64 w-64 rounded-full opacity-50 blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(14,165,233,0.22), transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, var(--primary-glow-secondary), transparent 70%)" }}
       />
       <div className="container-page relative py-12 text-center sm:py-16">
         {eyebrow && (
